@@ -34,7 +34,18 @@ jobs:
           echo "name=${VER}" >> "$GITHUB_OUTPUT"
           echo "Detected version: ${VER}"
 
+      - name: Decode fixed signing keystore
+        run: |
+          echo "${HANON_KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/hanon-fixed.keystore"
+          echo "HANON_KEYSTORE_FILE=${RUNNER_TEMP}/hanon-fixed.keystore" >> "$GITHUB_ENV"
+        env:
+          HANON_KEYSTORE_BASE64: ${{ secrets.HANON_KEYSTORE_BASE64 }}
+
       - name: Run Unit Tests & Build Debug APK
+        env:
+          HANON_KEYSTORE_PASSWORD: ${{ secrets.HANON_KEYSTORE_PASSWORD }}
+          HANON_KEYSTORE_ALIAS: ${{ secrets.HANON_KEY_ALIAS }}
+          HANON_KEY_PASSWORD: ${{ secrets.HANON_KEY_PASSWORD }}
         run: |
           ./gradlew testDebugUnitTest assembleDebug --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/hanon-trainer-debug.apk
@@ -56,10 +67,10 @@ jobs:
           body: |
             ## Hanon Trainer v${{ steps.version.outputs.name }}
 
-            ### インストール手順（スマホ単体OK）
+            ### インストール・更新手順（スマホ単体OK）
             1. 下の **Assets** から `hanon-trainer-debug.apk` をダウンロードしてタップ
-            2. アプリを開き、「公式ZIP（まとめてダウンロード）を取り込む」からお手元のZIPファイルを選択
-            3. 自動展開＆全134ドリル（253本）紐づけ後、オフライン・画面オフでそのまま特訓できます
+            2. **固定署名キー使用**のため、アンインストール不要でそのまま**上書き更新**できます（学習履歴・ピン・取り込み済み音声を保持）
+            3. 初回のみアプリ内で「公式ZIP（まとめてダウンロード）を取り込む」を選択してください
 
             > 本リポジトリおよびAPKには、著作権保護された公式音声MP3や書籍例文テキストは一切含まれていません。
           files: |

@@ -1,0 +1,342 @@
+package com.hanontrainer.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Loop
+import androidx.compose.material.icons.rounded.PinDrop
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.hanontrainer.app.domain.model.HanonCatalog
+import com.hanontrainer.app.domain.model.ResumePoint
+import com.hanontrainer.app.playback.formatMs
+import com.hanontrainer.app.ui.HomeStats
+import com.hanontrainer.app.ui.ImportUiState
+import com.hanontrainer.app.ui.theme.AmberFair
+import com.hanontrainer.app.ui.theme.EmeraldGood
+import com.hanontrainer.app.ui.theme.RosePoor
+
+@Composable
+fun HomeScreen(
+    resumePoint: ResumePoint?,
+    stats: HomeStats,
+    importState: ImportUiState,
+    onResumeClick: () -> Unit,
+    onImportZipClick: () -> Unit,
+    onImportFolderClick: () -> Unit,
+    onWeakLoopClick: () -> Unit,
+    onPinLoopClick: () -> Unit,
+    onOpenWeaknessClick: () -> Unit,
+) {
+    val scroll = rememberScrollState()
+    val hasAudio = stats.mappedAudioCount > 0
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // 1タップ再開カード（最上部）
+        val resumeDrill = resumePoint?.let { HanonCatalog.getDrill(it.drillId) }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+            ),
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = if (resumeDrill != null) "続きから1タップ再開" else "トレーニングを始める",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+                Spacer(Modifier.height(6.dp))
+                if (resumeDrill != null) {
+                    Text(
+                        text = "${resumeDrill.displayCode}  (${resumePoint.speedMode.label})",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        text = "Unit ${resumeDrill.unitNumber}: ${resumeDrill.unitTitle}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "前回位置: ${formatMs(resumePoint.positionMs)}  /  速度 ${"%.1f".format(resumePoint.playbackSpeed)}x",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    )
+                } else {
+                    Text(
+                        text = if (hasAudio) "最初のドリルから再生できます" else "まずは公式MP3を取り込み",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "取り込み済み音声: ${stats.mappedAudioCount} / ${HanonCatalog.EXPECTED_OFFICIAL_AUDIO_COUNT} 本",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                Button(
+                    onClick = if (hasAudio) onResumeClick else onImportZipClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(
+                        imageVector = if (hasAudio) Icons.Rounded.PlayArrow else Icons.Rounded.FolderZip,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (hasAudio) {
+                            if (resumeDrill != null) "続きを再生する" else "再生を始める"
+                        } else {
+                            "公式ZIPを1タップで自動展開"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+
+        // 未取り込み時 or インポート中の案内
+        if (!hasAudio || importState.isImporting) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "公式音声の取り込み（著作権クリーン・完全オフライン）",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (importState.isImporting) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        val p = importState.progress
+                        Text(
+                            text = "${p?.phase ?: "準備中…"}  紐づけ済み: ${p?.mappedCount ?: 0} 本\n${p?.currentFileName.orEmpty()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            text = "筑摩書房の公式ページからダウンロードしたZIP（約403MB）をそのまま選択すると、解凍アプリ不要で全134ドリルへ自動マッピングします。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = onImportZipClick,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Rounded.FolderZip, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("ZIP選択")
+                            }
+                            OutlinedButton(
+                                onClick = onImportFolderClick,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("フォルダ選択")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ワンタップ特訓入口
+        Text(
+            text = "集中特訓モード",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            QuickModeCard(
+                modifier = Modifier.weight(1f),
+                title = "弱点ループ",
+                subtitle = "△ / × のみ連続",
+                badge = "${stats.fairCount + stats.poorCount} ドリル",
+                icon = Icons.Rounded.Loop,
+                enabled = hasAudio && (stats.fairCount + stats.poorCount) > 0,
+                onClick = onWeakLoopClick,
+            )
+            QuickModeCard(
+                modifier = Modifier.weight(1f),
+                title = "📍ピン集中",
+                subtitle = "−3秒〜＋10秒",
+                badge = "${stats.totalPins} 箇所",
+                icon = Icons.Rounded.PinDrop,
+                enabled = hasAudio && stats.totalPins > 0,
+                onClick = onPinLoopClick,
+            )
+        }
+
+        OutlinedButton(
+            onClick = onOpenWeaknessClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(Icons.Rounded.Psychology, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("言語理論ベース「弱点 TOP3」を見る")
+        }
+
+        // 全体進捗カード
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "全134ドリル 習熟進捗",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "総周回数 ${stats.totalPlays}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                val evaluated = (stats.goodCount + stats.fairCount + stats.poorCount).coerceAtLeast(0)
+                val ratio = evaluated.toFloat() / HanonCatalog.TOTAL_DRILLS.toFloat()
+                LinearProgressIndicator(
+                    progress = { ratio },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp)),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatChip(label = "◎ 余裕", count = stats.goodCount, color = EmeraldGood)
+                    StatChip(label = "△ 詰まり", count = stats.fairCount, color = AmberFair)
+                    StatChip(label = "× 要反復", count = stats.poorCount, color = RosePoor)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun QuickModeCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String,
+    badge: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        onClick = onClick,
+        enabled = enabled,
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (enabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatChip(label: String, count: Int, color: androidx.compose.ui.graphics.Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.Bold)
+        Text(text = "$count", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+    }
+}

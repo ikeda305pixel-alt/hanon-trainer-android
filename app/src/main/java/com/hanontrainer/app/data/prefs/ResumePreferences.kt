@@ -1,0 +1,63 @@
+package com.hanontrainer.app.data.prefs
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.hanontrainer.app.domain.model.ResumePoint
+import com.hanontrainer.app.domain.model.SpeedMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.resumeDataStore by preferencesDataStore(name = "hanon_resume_prefs")
+
+class ResumePreferences(private val context: Context) {
+
+    private object Keys {
+        val LAST_DRILL_ID = stringPreferencesKey("last_drill_id")
+        val LAST_SPEED_MODE = stringPreferencesKey("last_speed_mode")
+        val LAST_POSITION_MS = longPreferencesKey("last_position_ms")
+        val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
+        val UPDATED_AT = longPreferencesKey("updated_at")
+    }
+
+    val resumePointFlow: Flow<ResumePoint?> = context.resumeDataStore.data.map { prefs ->
+        val drillId = prefs[Keys.LAST_DRILL_ID] ?: return@map null
+        val modeName = prefs[Keys.LAST_SPEED_MODE] ?: SpeedMode.NATURAL.name
+        val mode = runCatching { SpeedMode.valueOf(modeName) }.getOrDefault(SpeedMode.NATURAL)
+        ResumePoint(
+            drillId = drillId,
+            speedMode = mode,
+            positionMs = prefs[Keys.LAST_POSITION_MS] ?: 0L,
+            playbackSpeed = (prefs[Keys.PLAYBACK_SPEED] ?: 1.0f).coerceIn(0.9f, 1.2f),
+            updatedAt = prefs[Keys.UPDATED_AT] ?: 0L,
+        )
+    }
+
+    suspend fun saveResumePoint(
+        drillId: String,
+        speedMode: SpeedMode,
+        positionMs: Long,
+        playbackSpeed: Float,
+    ) {
+        context.resumeDataStore.edit { prefs ->
+            prefs[Keys.LAST_DRILL_ID] = drillId
+            prefs[Keys.LAST_SPEED_MODE] = speedMode.name
+            prefs[Keys.LAST_POSITION_MS] = positionMs.coerceAtLeast(0L)
+            prefs[Keys.PLAYBACK_SPEED] = playbackSpeed.coerceIn(0.9f, 1.2f)
+            prefs[Keys.UPDATED_AT] = System.currentTimeMillis()
+        }
+    }
+
+    suspend fun savePlaybackSpeed(speed: Float) {
+        context.resumeDataStore.edit { prefs ->
+            prefs[Keys.PLAYBACK_SPEED] = speed.coerceIn(0.9f, 1.2f)
+        }
+    }
+
+    suspend fun clear() {
+        context.resumeDataStore.edit { it.clear() }
+    }
+}

@@ -1,0 +1,70 @@
+name: Build Hanon Trainer APK
+
+on:
+  push:
+    branches:
+      - main
+      - feat/*
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Test & Build Debug APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Extract app version
+        id: version
+        run: |
+          VER=$(grep -E 'versionName\s*=\s*"' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "name=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Detected version: ${VER}"
+
+      - name: Run Unit Tests & Build Debug APK
+        run: |
+          ./gradlew testDebugUnitTest assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/hanon-trainer-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/hanon-trainer-v${{ steps.version.outputs.name }}-debug.apk"
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanon-trainer-debug-apk
+          path: app/build/outputs/apk/debug/hanon-trainer-debug.apk
+          retention-days: 30
+
+      - name: Create or Update GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          name: Hanon Trainer v${{ steps.version.outputs.name }}
+          body: |
+            ## Hanon Trainer v${{ steps.version.outputs.name }}
+
+            ### インストール手順（スマホ単体OK）
+            1. 下の **Assets** から `hanon-trainer-debug.apk` をダウンロードしてタップ
+            2. アプリを開き、「公式ZIP（まとめてダウンロード）を取り込む」からお手元のZIPファイルを選択
+            3. 自動展開＆全134ドリル（253本）紐づけ後、オフライン・画面オフでそのまま特訓できます
+
+            > 本リポジトリおよびAPKには、著作権保護された公式音声MP3や書籍例文テキストは一切含まれていません。
+          files: |
+            app/build/outputs/apk/debug/hanon-trainer-debug.apk
+            app/build/outputs/apk/debug/hanon-trainer-v${{ steps.version.outputs.name }}-debug.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,37 @@
+# Gradle
+.gradle/
+build/
+app/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local config & SDK
+local.properties
+
+# Keystores / Secrets
+*.keystore
+*.jks
+*.p12
+*.pepk
+google-services.json
+.env
+.env.*
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Audio files (copyright safety - never commit audio)
+*.mp3
+*.m4a
+*.wav
+*.ogg
+*.zip

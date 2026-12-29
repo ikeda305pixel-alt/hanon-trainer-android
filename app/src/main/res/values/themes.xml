@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.HanonTrainer" parent="android:Theme.Material.NoActionBar" />
+</resources>

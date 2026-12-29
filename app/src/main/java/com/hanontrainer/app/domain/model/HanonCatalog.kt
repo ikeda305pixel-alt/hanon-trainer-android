@@ -47,6 +47,7 @@ object HanonCatalog {
                 unitTitle = unit.title,
                 hasSlowNatural = unit.hasSlowNatural,
                 slotPattern = slotPatternFor(unit.unitNumber, drillNumber),
+                transformSchema = transformSchemaFor(unit.unitNumber, drillNumber),
                 tags = tagsFor(unit.unitNumber, drillNumber),
             )
         }
@@ -105,6 +106,62 @@ object HanonCatalog {
         17 -> "N + [V-ing / V-en ...]"
         18 -> "[V-ing / V-en ...], S + V ..."
         19 -> "S + V ..., [V-ing / Being C / Having V-en ...]"
+        else -> ""
+    }
+
+    private fun transformSchemaFor(unitNumber: Int, drillNumber: Int): String = when (unitNumber) {
+        0 -> if (drillNumber <= 5) {
+            "語（品詞） → 文の要素スロット [S / V / O / C / M]"
+        } else {
+            "単語単独発音 → 連結(C+V) / 機能語弱形(ə) / 脱落・同化"
+        }
+        1 -> if (drillNumber <= 6) {
+            "S + V (+ M)  →  S + don't/doesn't + V(原形)  /  Do/Does + S + V?"
+        } else {
+            "S + V (+ M)  →  Do/Does/Did + S + V(原形) (+ M)?"
+        }
+        2 -> if (drillNumber <= 4) {
+            "S + be/linking V + C  →  S + was/were/V(過去) + C"
+        } else {
+            "S + was/were + C  →  Was/Were + S + C?  /  Did + S + V(原形) + C?"
+        }
+        3 -> when {
+            drillNumber <= 3 -> "S + V + O  →  S + don't/doesn't/didn't + V(原形) + O"
+            drillNumber <= 6 -> "S + V + O  →  S + be + V-ing + O  /  Be + S + V-ing + O?"
+            else -> "S + V + O  →  S + Aux + V(原形) + O  /  Aux + S + V + O?"
+        }
+        4 -> "S + V + IO(相手) + DO(モノ)  →  S + V + DO + to/for + IO"
+        5 -> "S + V + O + C(Adj/N/V)  →  O が C の状態になる枠を1息で配置"
+        6 -> if (drillNumber <= 4) {
+            "S(疑問対象) + V ...  →  Who/What + V ...?（倒置ゼロ）"
+        } else {
+            "S + Aux + V + [O]  →  Wh(O) + Aux + S + V ___?（移動＋倒置）"
+        }
+        7 -> if (drillNumber <= 5) {
+            "S + Aux + V + [Wh N]  →  Which/Whose + N + Aux + S + V ___?"
+        } else {
+            "S + Aux + V + [場所/時/理由/頻度]  →  Wh(Adv) + Aux + S + V?"
+        }
+        8 -> "S(能動) + V + O  →  O(新S) + be(時制・数一致) + V-en (+ by S)"
+        9 -> "O + be + V-en  →  Aux/Be + O + (be) + V-en?  /  Wh + Aux + O + be + V-en?"
+        10 -> if (drillNumber <= 4) {
+            "過去起点 + 今まで継続  →  S + have/has + V-en + for(期間)/since(起点)"
+        } else {
+            "S + have/has + been + V-ing  →  How long + have/has + S + been + V-ing?"
+        }
+        11 -> "出来事 → 今の結果・経験  →  S + have/has (+ already/just/ever/never) + V-en / yet?"
+        12 -> when {
+            drillNumber <= 3 -> "(You) V ...  →  Don't + V(原形) ...  /  Let's + V ..."
+            drillNumber <= 5 -> "Aux + S + V?  →  Aux + n't + S + V ...?（確認・驚き）"
+            else -> "S + Aux(±) + V ...,  →  ..., Aux(∓) + Pron(S)?（極性反転ミラー）"
+        }
+        13 -> "S + V + [O]  →  S + V + [to V ...]  /  It is + Adj + to V ..."
+        14 -> "S + V + [to V (未来志向)]  ⇄  S + V + [V-ing (現実・反復)]"
+        15 -> "[N] + (修飾したい内容)  →  N(先に確定) + [to V (+ O / Prep)]"
+        16 -> "主節(先に完了) + 目的/感情原因/結果  →  S + V ... + [to V ...]"
+        17 -> "N + who/which + be + V-ing/V-en  →  N + [V-ing(能動) / V-en(受動)]"
+        18 -> "Conj + S + V ..., S + V ...  →  [V-ing / V-en ...], S + V ...（圧縮）"
+        19 -> "S + V ...  →  S + V ..., [V-ing / Being C / Having V-en ...]（付帯・先行）"
         else -> ""
     }
 

@@ -72,7 +72,7 @@ fun SettingsScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("US公式音声マッピング診断", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("US公式音声マッピング診断（『英語のハノン 初級』）", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                     text = "認識済み: $mappedAudioCount / ${HanonCatalog.EXPECTED_OFFICIAL_AUDIO_COUNT} 本（全${HanonCatalog.TOTAL_DRILLS}ドリル）",
                     style = MaterialTheme.typography.bodyMedium,

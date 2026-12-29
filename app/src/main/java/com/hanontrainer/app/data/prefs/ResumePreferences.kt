@@ -24,6 +24,7 @@ class ResumePreferences(private val context: Context) {
         val UPDATED_AT = longPreferencesKey("updated_at")
         val ROTATION_ENABLED = booleanPreferencesKey("rotation_enabled")
         val ROTATION_PAUSE_SECONDS = floatPreferencesKey("rotation_pause_seconds")
+        val OPEN_BOOK_MODE = booleanPreferencesKey("open_book_mode")
     }
 
     val resumePointFlow: Flow<ResumePoint?> = context.resumeDataStore.data.map { prefs ->
@@ -45,6 +46,10 @@ class ResumePreferences(private val context: Context) {
 
     val rotationPauseSecondsFlow: Flow<Float> = context.resumeDataStore.data.map { prefs ->
         (prefs[Keys.ROTATION_PAUSE_SECONDS] ?: 1.5f).coerceIn(0f, 10f)
+    }
+
+    val openBookModeFlow: Flow<Boolean> = context.resumeDataStore.data.map { prefs ->
+        prefs[Keys.OPEN_BOOK_MODE] ?: false
     }
 
     suspend fun saveResumePoint(
@@ -72,6 +77,12 @@ class ResumePreferences(private val context: Context) {
         context.resumeDataStore.edit { prefs ->
             prefs[Keys.ROTATION_ENABLED] = enabled
             prefs[Keys.ROTATION_PAUSE_SECONDS] = pauseSeconds.coerceIn(0f, 10f)
+        }
+    }
+
+    suspend fun saveOpenBookMode(enabled: Boolean) {
+        context.resumeDataStore.edit { prefs ->
+            prefs[Keys.OPEN_BOOK_MODE] = enabled
         }
     }
 

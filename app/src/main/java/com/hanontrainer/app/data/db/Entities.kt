@@ -24,6 +24,7 @@ data class DrillProgressEntity(
     val stumbleCount: Int,
     val playCount: Int,
     val lastPlayedAt: Long,
+    val stumbleMemo: String = "",
 )
 
 @Entity(

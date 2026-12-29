@@ -39,6 +39,15 @@ class OriginalDrillsTest(unittest.TestCase):
             {"en-GB-SoniaNeural", "en-GB-RyanNeural", "en-AU-NatashaNeural", "en-AU-WilliamNeural"},
         )
 
+    def test_assets_copy_matches_source(self) -> None:
+        source_path = Path(__file__).with_name("original_drills.json")
+        assets_path = source_path.parents[2] / "app" / "src" / "main" / "assets" / "original_drills.json"
+        self.assertTrue(assets_path.exists(), f"Missing assets copy: {assets_path}")
+        self.assertEqual(
+            source_path.read_text(encoding="utf-8"),
+            assets_path.read_text(encoding="utf-8"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

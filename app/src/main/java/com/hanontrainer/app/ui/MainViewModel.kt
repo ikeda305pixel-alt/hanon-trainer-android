@@ -5,11 +5,13 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hanontrainer.app.data.accent.AccentDownloadProgress
+import com.hanontrainer.app.data.accent.OriginalDrillScript
 import com.hanontrainer.app.data.db.AudioMappingEntity
 import com.hanontrainer.app.data.db.StumblePinEntity
 import com.hanontrainer.app.data.importer.ImportProgress
 import com.hanontrainer.app.data.importer.ImportReport
 import com.hanontrainer.app.data.repository.HanonRepository
+import com.hanontrainer.app.domain.diagnostics.AttentionFocus
 import com.hanontrainer.app.domain.diagnostics.WeaknessAggregator
 import com.hanontrainer.app.domain.diagnostics.WeaknessSummary
 import com.hanontrainer.app.domain.model.AccentTrack
@@ -81,6 +83,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val resumePoint: StateFlow<ResumePoint?> =
         repository.resumePointFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val openBookMode: StateFlow<Boolean> =
+        repository.openBookModeFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     val homeStats: StateFlow<HomeStats> = combine(
         progressMap,
         allPins,
@@ -103,13 +108,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         allPins,
     ) { progress, pins ->
         val pinCounts = pins.groupingBy { it.drillId }.eachCount()
+        val pinTimestamps = pins.groupBy({ it.drillId }, { it.createdAt })
         WeaknessAggregator.rankWeakTags(
             drills = HanonCatalog.drills,
             progressMap = progress,
             pinCountByDrill = pinCounts,
             topN = 3,
+            pinTimestampsByDrill = pinTimestamps,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val attentionFocus: StateFlow<AttentionFocus?> = combine(
+        progressMap,
+        allPins,
+    ) { progress, pins ->
+        val pinCounts = pins.groupingBy { it.drillId }.eachCount()
+        val pinTimestamps = pins.groupBy({ it.drillId }, { it.createdAt })
+        WeaknessAggregator.computeAttentionFocus(
+            drills = HanonCatalog.drills,
+            progressMap = progress,
+            pinCountByDrill = pinCounts,
+            pinTimestampsByDrill = pinTimestamps,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         playerController.connect()
@@ -214,6 +235,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         playerController.startMultiAccentLoop(tracks)
     }
 
+    fun startAccentForUnit(unitNumber: Int) {
+        playerController.startAccentUnit(unitNumber)
+    }
+
+    fun jumpToUnit(unitNumber: Int, drillNumber: Int = 1, mode: SpeedMode? = null) {
+        val unit = HanonCatalog.getUnit(unitNumber) ?: return
+        val safeDrillNum = drillNumber.coerceIn(1, unit.drillCount)
+        val drillId = HanonCatalog.buildDrillId(unitNumber, safeDrillNum)
+        val resolvedMode = if (!unit.hasSlowNatural) {
+            SpeedMode.STANDARD
+        } else {
+            mode?.takeIf { it != SpeedMode.STANDARD } ?: SpeedMode.NATURAL
+        }
+        playerController.playDrill(drillId, resolvedMode, 0L)
+    }
+
     fun switchAudioSource(sourceType: AudioSourceType) {
         playerController.switchAudioSource(sourceType)
     }
@@ -225,6 +262,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setPauseSeconds(seconds: Float) {
         playerController.setPauseSeconds(seconds)
     }
+
+    fun setOpenBookMode(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.saveOpenBookMode(enabled)
+        }
+    }
+
+    fun saveStumbleMemo(drillId: String, memo: String) {
+        viewModelScope.launch {
+            repository.saveStumbleMemo(drillId, memo)
+        }
+    }
+
+    fun getOriginalDrillScript(trackId: String?): OriginalDrillScript? =
+        repository.findOriginalScriptByTrackId(trackId)
 
     fun clearImportReport() {
         _importState.update { it.copy(lastReport = null, errorMessage = null) }

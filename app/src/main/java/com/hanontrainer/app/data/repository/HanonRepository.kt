@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import com.hanontrainer.app.data.accent.AccentDownloadProgress
 import com.hanontrainer.app.data.accent.AccentPackManager
+import com.hanontrainer.app.data.accent.OriginalDrillCatalog
+import com.hanontrainer.app.data.accent.OriginalDrillScript
 import com.hanontrainer.app.data.db.AudioMappingEntity
 import com.hanontrainer.app.data.db.DrillProgressEntity
 import com.hanontrainer.app.data.db.HanonDatabase
@@ -28,6 +30,7 @@ class HanonRepository(context: Context) {
     private val prefs = ResumePreferences(context)
     private val importer = OfficialAudioImporter(context)
     private val accentPackManager = AccentPackManager(context)
+    private val originalDrillCatalog = OriginalDrillCatalog(context)
 
     val audioMappingsFlow: Flow<Map<Pair<String, SpeedMode>, AudioMappingEntity>> =
         dao.observeAudioMappings().map { list ->
@@ -49,6 +52,7 @@ class HanonRepository(context: Context) {
                     stumbleCount = entity.stumbleCount,
                     playCount = entity.playCount,
                     lastPlayedAt = entity.lastPlayedAt,
+                    stumbleMemo = entity.stumbleMemo,
                 )
             }
         }
@@ -61,6 +65,8 @@ class HanonRepository(context: Context) {
 
     val rotationPauseSecondsFlow: Flow<Float> = prefs.rotationPauseSecondsFlow
 
+    val openBookModeFlow: Flow<Boolean> = prefs.openBookModeFlow
+
     suspend fun downloadAccentPack(onProgress: (AccentDownloadProgress) -> Unit): List<AccentTrack> =
         accentPackManager.downloadAndInstall(onProgress = onProgress)
 
@@ -70,8 +76,18 @@ class HanonRepository(context: Context) {
 
     suspend fun deleteAccentPack() = accentPackManager.deletePack()
 
+    fun findOriginalScriptByTrackId(trackId: String?): OriginalDrillScript? =
+        originalDrillCatalog.findByTrackId(trackId)
+
+    fun findOriginalScriptsForUnit(unitNumber: Int): List<OriginalDrillScript> =
+        originalDrillCatalog.findForUnit(unitNumber)
+
     suspend fun saveRotationSettings(enabled: Boolean, pauseSeconds: Float) {
         prefs.saveRotationSettings(enabled, pauseSeconds)
+    }
+
+    suspend fun saveOpenBookMode(enabled: Boolean) {
+        prefs.saveOpenBookMode(enabled)
     }
 
     suspend fun importFromZip(
@@ -117,6 +133,7 @@ class HanonRepository(context: Context) {
             stumbleCount = current?.stumbleCount ?: 0,
             playCount = current?.playCount ?: 0,
             lastPlayedAt = System.currentTimeMillis(),
+            stumbleMemo = current?.stumbleMemo ?: "",
         )
         dao.upsertProgress(updated)
     }
@@ -129,6 +146,7 @@ class HanonRepository(context: Context) {
             stumbleCount = (current?.stumbleCount ?: 0) + 1,
             playCount = current?.playCount ?: 0,
             lastPlayedAt = System.currentTimeMillis(),
+            stumbleMemo = current?.stumbleMemo ?: "",
         )
         dao.upsertProgress(updated)
     }
@@ -141,6 +159,20 @@ class HanonRepository(context: Context) {
             stumbleCount = current?.stumbleCount ?: 0,
             playCount = (current?.playCount ?: 0) + 1,
             lastPlayedAt = System.currentTimeMillis(),
+            stumbleMemo = current?.stumbleMemo ?: "",
+        )
+        dao.upsertProgress(updated)
+    }
+
+    suspend fun saveStumbleMemo(drillId: String, memo: String) {
+        val current = dao.getProgress(drillId)
+        val updated = DrillProgressEntity(
+            drillId = drillId,
+            ratingName = current?.ratingName ?: DrillRating.NONE.name,
+            stumbleCount = current?.stumbleCount ?: 0,
+            playCount = current?.playCount ?: 0,
+            lastPlayedAt = current?.lastPlayedAt ?: System.currentTimeMillis(),
+            stumbleMemo = memo,
         )
         dao.upsertProgress(updated)
     }

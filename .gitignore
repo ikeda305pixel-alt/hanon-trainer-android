@@ -35,3 +35,7 @@ Thumbs.db
 *.wav
 *.ogg
 *.zip
+
+# Python
+__pycache__/
+*.pyc

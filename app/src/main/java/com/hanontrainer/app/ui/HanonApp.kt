@@ -27,6 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.hanontrainer.app.domain.model.HanonCatalog
+import com.hanontrainer.app.domain.model.SpeedMode
+import com.hanontrainer.app.ui.components.AttentionDetailSheet
+import com.hanontrainer.app.ui.components.QuickJumpSheet
 import com.hanontrainer.app.ui.screens.DrillListScreen
 import com.hanontrainer.app.ui.screens.HomeScreen
 import com.hanontrainer.app.ui.screens.PlayerScreen
@@ -45,16 +49,31 @@ private enum class AppTab(val label: String, val icon: ImageVector) {
 fun HanonApp(viewModel: MainViewModel) {
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
     var showSettings by remember { mutableStateOf(false) }
+    var showQuickJump by remember { mutableStateOf(false) }
+    var showAttentionDetail by remember { mutableStateOf(false) }
 
     val playerState by viewModel.playerState.collectAsState()
     val audioMappings by viewModel.audioMappings.collectAsState()
     val progressMap by viewModel.progressMap.collectAsState()
     val allPins by viewModel.allPins.collectAsState()
     val resumePoint by viewModel.resumePoint.collectAsState()
+    val openBookMode by viewModel.openBookMode.collectAsState()
     val homeStats by viewModel.homeStats.collectAsState()
     val importState by viewModel.importState.collectAsState()
     val accentPackState by viewModel.accentPackState.collectAsState()
     val topWeaknesses by viewModel.topWeaknesses.collectAsState()
+    val attentionFocus by viewModel.attentionFocus.collectAsState()
+
+    val weakUnits = remember(topWeaknesses) {
+        topWeaknesses.flatMap { it.affectedUnits }.toSet()
+    }
+    val currentUnit = remember(playerState.currentDrillId, resumePoint?.drillId) {
+        (playerState.currentDrillId ?: resumePoint?.drillId)
+            ?.let { HanonCatalog.getDrill(it)?.unitNumber }
+    }
+    val activeOriginalScript = remember(playerState.activeAccentTrackId) {
+        viewModel.getOriginalDrillScript(playerState.activeAccentTrackId)
+    }
 
     val zipPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -79,7 +98,7 @@ fun HanonApp(viewModel: MainViewModel) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (showSettings) "設定・音声管理" else "英語のハノン トレーナー")
+                    Text(if (showSettings) "設定・音声管理" else "英語のハノン 初級 トレーナー")
                 },
                 navigationIcon = {
                     if (showSettings) {
@@ -135,11 +154,20 @@ fun HanonApp(viewModel: MainViewModel) {
                         resumePoint = resumePoint,
                         stats = homeStats,
                         importState = importState,
+                        attentionFocus = attentionFocus,
+                        currentUnit = currentUnit,
+                        weakUnits = weakUnits,
                         onResumeClick = {
                             if (viewModel.resumeLastSession()) {
                                 currentTab = AppTab.PLAYER
                             }
                         },
+                        onQuickJumpUnit = { unitNum ->
+                            viewModel.jumpToUnit(unitNum)
+                            currentTab = AppTab.PLAYER
+                        },
+                        onOpenQuickJumpGrid = { showQuickJump = true },
+                        onOpenAttentionDetail = { showAttentionDetail = true },
                         onImportZipClick = openZipPicker,
                         onImportFolderClick = openFolderPicker,
                         onWeakLoopClick = {
@@ -173,6 +201,11 @@ fun HanonApp(viewModel: MainViewModel) {
                         playerState = playerState,
                         progressMap = progressMap,
                         allPins = allPins,
+                        openBookMode = openBookMode,
+                        activeOriginalScript = activeOriginalScript,
+                        onToggleOpenBookMode = { viewModel.setOpenBookMode(it) },
+                        onOpenQuickJump = { showQuickJump = true },
+                        onSaveStumbleMemo = { id, memo -> viewModel.saveStumbleMemo(id, memo) },
                         onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
                         onSeekTo = { viewModel.playerController.seekTo(it) },
                         onSeekBack = { viewModel.playerController.seekBack(it) },
@@ -193,15 +226,69 @@ fun HanonApp(viewModel: MainViewModel) {
                         onIncrementStumble = { viewModel.incrementStumble(it) },
                     )
                     AppTab.WEAKNESS -> WeaknessScreen(
+                        attentionFocus = attentionFocus,
                         topWeaknesses = topWeaknesses,
                         hasAudio = homeStats.mappedAudioCount > 0,
+                        hasAccentPack = homeStats.accentTrackCount > 0,
+                        onOpenAttentionDetail = { showAttentionDetail = true },
                         onStartTagTraining = { tag ->
                             viewModel.startTagTraining(tag)
+                            currentTab = AppTab.PLAYER
+                        },
+                        onStartAccentUnit = { unitNum ->
+                            viewModel.startAccentForUnit(unitNum)
                             currentTab = AppTab.PLAYER
                         },
                     )
                 }
             }
         }
+    }
+
+    if (showQuickJump) {
+        QuickJumpSheet(
+            initialUnit = currentUnit ?: 1,
+            weakUnits = weakUnits,
+            progressMap = progressMap,
+            hasAccentPack = homeStats.accentTrackCount > 0,
+            onDismiss = { showQuickJump = false },
+            onPlayDrill = { drillId, mode ->
+                viewModel.playDrill(drillId, mode)
+                showSettings = false
+                currentTab = AppTab.PLAYER
+            },
+            onPlayAccentUnit = { unitNum ->
+                viewModel.startAccentForUnit(unitNum)
+                showSettings = false
+                currentTab = AppTab.PLAYER
+            },
+        )
+    }
+
+    val focus = attentionFocus
+    if (showAttentionDetail && focus != null) {
+        AttentionDetailSheet(
+            focus = focus,
+            hasUsAudio = homeStats.mappedAudioCount > 0,
+            hasAccentPack = homeStats.accentTrackCount > 0,
+            onDismiss = { showAttentionDetail = false },
+            onStartTagTraining = { tag ->
+                viewModel.startTagTraining(tag)
+                showSettings = false
+                currentTab = AppTab.PLAYER
+            },
+            onJumpDrill = { drillId ->
+                val drill = HanonCatalog.getDrill(drillId)
+                val mode = if (drill?.hasSlowNatural == true) SpeedMode.NATURAL else SpeedMode.STANDARD
+                viewModel.playDrill(drillId, mode)
+                showSettings = false
+                currentTab = AppTab.PLAYER
+            },
+            onStartAccentUnit = { unitNum ->
+                viewModel.startAccentForUnit(unitNum)
+                showSettings = false
+                currentTab = AppTab.PLAYER
+            },
+        )
     }
 }

@@ -162,6 +162,7 @@ data class HanonDrill(
     val unitTitle: String,
     val hasSlowNatural: Boolean,
     val slotPattern: String,
+    val transformSchema: String,
     val tags: List<LinguisticTag>,
 )
 
@@ -179,6 +180,7 @@ data class DrillProgressSnapshot(
     val stumbleCount: Int,
     val playCount: Int,
     val lastPlayedAt: Long,
+    val stumbleMemo: String = "",
 )
 
 data class ResumePoint(

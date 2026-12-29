@@ -39,6 +39,10 @@ class HanonCatalogTest {
     fun everyDrillIdIsUniqueAndTagged() {
         val ids = HanonCatalog.drills.map { it.id }.toSet()
         assertEquals(HanonCatalog.TOTAL_DRILLS, ids.size)
-        assertTrue(HanonCatalog.drills.all { it.tags.isNotEmpty() && it.slotPattern.isNotBlank() })
+        assertTrue(
+            HanonCatalog.drills.all {
+                it.tags.isNotEmpty() && it.slotPattern.isNotBlank() && it.transformSchema.isNotBlank()
+            }
+        )
     }
 }

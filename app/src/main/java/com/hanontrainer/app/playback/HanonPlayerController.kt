@@ -49,6 +49,7 @@ data class PlayerUiState(
     val currentDrillId: String? = null,
     val currentSpeedMode: SpeedMode = SpeedMode.NATURAL,
     val activeSourceType: AudioSourceType = AudioSourceType.US_OFFICIAL,
+    val activeAccentTrackId: String? = null,
     val activeAccentTrackTitle: String? = null,
     val activeAccentModelSentence: String? = null,
     val rotationEnabled: Boolean = false,
@@ -300,6 +301,33 @@ class HanonPlayerController(
         }
     }
 
+    fun startAccentUnit(unitNumber: Int) {
+        val targetUnit = unitNumber.coerceIn(1, 19)
+        lastUnitForAccent = targetUnit
+        val unitTracks = cachedAccentTracks.filter { it.unitNumber == targetUnit }
+        if (unitTracks.isNotEmpty()) {
+            startMultiAccentLoop(unitTracks, preferredUnit = targetUnit)
+        } else {
+            val script = repository.findOriginalScriptsForUnit(targetUnit).firstOrNull()
+            val preview = script?.model
+                ?: "Unit $targetUnit original UK and AU practice pack preview."
+            val spoke = ttsFallback.speak(preview, AudioSourceType.UK_FEMALE)
+            _state.update {
+                it.copy(
+                    currentDrillId = HanonCatalog.buildDrillId(targetUnit, 1),
+                    activeAccentTrackId = script?.id,
+                    activeAccentTrackTitle = script?.title,
+                    activeAccentModelSentence = script?.model,
+                    infoMessage = if (spoke) {
+                        "Unit $targetUnit UK 類題プレビュー再生中（フルパックは設定から1タップ取得）"
+                    } else {
+                        "Unit $targetUnit のUK/AUパックは設定から1タップで取得できます"
+                    },
+                )
+            }
+        }
+    }
+
     fun switchAudioSource(sourceType: AudioSourceType) {
         val currentDrill = _state.value.currentDrillId?.let { HanonCatalog.getDrill(it) }
         val targetUnit = (currentDrill?.unitNumber ?: lastUnitForAccent).coerceIn(1, 19)
@@ -318,11 +346,15 @@ class HanonPlayerController(
         if (matchingTrack != null) {
             playAccentTrack(matchingTrack)
         } else {
-            // パック未ダウンロード時は Android 内蔵 TTS でモデル文プレビュー
-            val preview = "Unit $targetUnit ${sourceType.label} preview. Tap settings to download the full UK and AU practice pack."
+            val script = repository.findOriginalScriptsForUnit(targetUnit).firstOrNull()
+            val preview = script?.model
+                ?: "Unit $targetUnit ${sourceType.label} preview."
             val spoke = ttsFallback.speak(preview, sourceType)
             _state.update {
                 it.copy(
+                    activeAccentTrackId = script?.id,
+                    activeAccentTrackTitle = script?.title,
+                    activeAccentModelSentence = script?.model,
                     infoMessage = if (spoke) {
                         "${sourceType.shortLabel} プレビュー再生中（フルパックは設定から1タップ取得）"
                     } else {
@@ -488,6 +520,7 @@ class HanonPlayerController(
                     it.copy(
                         currentDrillId = HanonCatalog.buildDrillId(accentTrack.unitNumber, 1),
                         activeSourceType = accentTrack.sourceType,
+                        activeAccentTrackId = accentTrack.id,
                         activeAccentTrackTitle = accentTrack.title,
                         activeAccentModelSentence = accentTrack.modelSentence,
                         positionMs = startPos,
@@ -555,12 +588,13 @@ class HanonPlayerController(
             }
 
             _state.update {
-                it.copy(
-                    currentDrillId = drill.id,
-                    currentSpeedMode = resolvedMode,
-                    activeSourceType = AudioSourceType.US_OFFICIAL,
-                    activeAccentTrackTitle = null,
-                    activeAccentModelSentence = null,
+                    it.copy(
+                        currentDrillId = drill.id,
+                        currentSpeedMode = resolvedMode,
+                        activeSourceType = AudioSourceType.US_OFFICIAL,
+                        activeAccentTrackId = null,
+                        activeAccentTrackTitle = null,
+                        activeAccentModelSentence = null,
                     positionMs = startPos,
                     queueSize = queue.size,
                     queueIndex = queueIndex,

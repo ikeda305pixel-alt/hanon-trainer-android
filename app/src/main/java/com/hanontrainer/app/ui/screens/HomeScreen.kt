@@ -36,11 +36,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hanontrainer.app.domain.diagnostics.AttentionFocus
 import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.ResumePoint
 import com.hanontrainer.app.playback.formatMs
 import com.hanontrainer.app.ui.HomeStats
 import com.hanontrainer.app.ui.ImportUiState
+import com.hanontrainer.app.ui.components.AttentionFocusCard
+import com.hanontrainer.app.ui.components.QuickJumpStrip
 import com.hanontrainer.app.ui.theme.AmberFair
 import com.hanontrainer.app.ui.theme.EmeraldGood
 import com.hanontrainer.app.ui.theme.RosePoor
@@ -50,7 +53,13 @@ fun HomeScreen(
     resumePoint: ResumePoint?,
     stats: HomeStats,
     importState: ImportUiState,
+    attentionFocus: AttentionFocus?,
+    currentUnit: Int?,
+    weakUnits: Set<Int>,
     onResumeClick: () -> Unit,
+    onQuickJumpUnit: (Int) -> Unit,
+    onOpenQuickJumpGrid: () -> Unit,
+    onOpenAttentionDetail: () -> Unit,
     onImportZipClick: () -> Unit,
     onImportFolderClick: () -> Unit,
     onWeakLoopClick: () -> Unit,
@@ -69,6 +78,12 @@ fun HomeScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Text(
+            text = "『英語のハノン 初級』準拠｜Unit 0〜19（全134ドリル / 253音声）",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
         val resumeDrill = resumePoint?.let { HanonCatalog.getDrill(it.drillId) }
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -142,6 +157,21 @@ fun HomeScreen(
                 }
             }
         }
+
+        // クイックジャンプ（U0〜U19 横ワンタップバー＋5x4グリッド）
+        QuickJumpStrip(
+            currentUnit = currentUnit ?: resumeDrill?.unitNumber,
+            weakUnits = weakUnits,
+            onUnitSelected = onQuickJumpUnit,
+            onOpenGrid = onOpenQuickJumpGrid,
+        )
+
+        // 最優先弱点（アテンション解説カード）
+        AttentionFocusCard(
+            focus = attentionFocus,
+            onClick = onOpenAttentionDetail,
+            onOpenGuide = onOpenWeaknessClick,
+        )
 
         if (!hasAudio || importState.isImporting) {
             Card(

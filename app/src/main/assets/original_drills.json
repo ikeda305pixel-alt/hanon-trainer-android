@@ -1,0 +1,532 @@
+{
+  "version": "1",
+  "title": "Hanon-Style Original UK & AU Multi-Speaker Practice Pack",
+  "copyright_notice": "All drill scripts in this pack are 100% original sentences generated strictly for grammar pattern practice. No copyrighted book text or official audio is included.",
+  "pause_seconds": 2.5,
+  "speakers": [
+    {
+      "id": "uk_female",
+      "accent": "UK",
+      "gender": "female",
+      "display_name": "UK Female (Sonia)",
+      "voice": "en-GB-SoniaNeural"
+    },
+    {
+      "id": "uk_male",
+      "accent": "UK",
+      "gender": "male",
+      "display_name": "UK Male (Ryan)",
+      "voice": "en-GB-RyanNeural"
+    },
+    {
+      "id": "au_female",
+      "accent": "AU",
+      "gender": "female",
+      "display_name": "AU Female (Natasha)",
+      "voice": "en-AU-NatashaNeural"
+    },
+    {
+      "id": "au_male",
+      "accent": "AU",
+      "gender": "male",
+      "display_name": "AU Male (William)",
+      "voice": "en-AU-WilliamNeural"
+    }
+  ],
+  "drills": [
+    {
+      "id": "U1_P1",
+      "unit_number": 1,
+      "pattern_index": 1,
+      "title": "SV Present Habitual",
+      "grammar_focus": "S + V (+ M) daily routines",
+      "model": "The local ferry leaves at seven every morning.",
+      "items": [
+        {"cue": "Say it with the early train.", "answer": "The early train leaves at seven every morning."},
+        {"cue": "Say it with arrives.", "answer": "The early train arrives at seven every morning."},
+        {"cue": "Say it as a question.", "answer": "Does the early train arrive at seven every morning?"}
+      ]
+    },
+    {
+      "id": "U1_P2",
+      "unit_number": 1,
+      "pattern_index": 2,
+      "title": "SV Present Negative & Inversion",
+      "grammar_focus": "Aux + S + V?",
+      "model": "Maya runs along the riverbank on Sundays.",
+      "items": [
+        {"cue": "Say it with Ken.", "answer": "Ken runs along the riverbank on Sundays."},
+        {"cue": "Make it negative.", "answer": "Ken doesn't run along the riverbank on Sundays."},
+        {"cue": "Make it a question.", "answer": "Does Ken run along the riverbank on Sundays?"}
+      ]
+    },
+    {
+      "id": "U2_P1",
+      "unit_number": 2,
+      "pattern_index": 1,
+      "title": "SVC Past Linking Verbs",
+      "grammar_focus": "S + was/were/became + C",
+      "model": "The harbor café was quiet after lunch.",
+      "items": [
+        {"cue": "Say it with crowded.", "answer": "The harbor café was crowded after lunch."},
+        {"cue": "Say it with the small bookstores.", "answer": "The small bookstores were crowded after lunch."},
+        {"cue": "Make it a question.", "answer": "Were the small bookstores crowded after lunch?"}
+      ]
+    },
+    {
+      "id": "U2_P2",
+      "unit_number": 2,
+      "pattern_index": 2,
+      "title": "SVC Sensory Verbs",
+      "grammar_focus": "S + look/sound/feel + Adj",
+      "model": "Your new plan sounds very realistic.",
+      "items": [
+        {"cue": "Say it in the past tense.", "answer": "Your new plan sounded very realistic."},
+        {"cue": "Say it with practical.", "answer": "Your new plan sounded very practical."},
+        {"cue": "Make it negative in the past.", "answer": "Your new plan didn't sound very practical."}
+      ]
+    },
+    {
+      "id": "U3_P1",
+      "unit_number": 3,
+      "pattern_index": 1,
+      "title": "SVO Present Progressive",
+      "grammar_focus": "S + be + V-ing + O",
+      "model": "Our designer is revising the menu layout right now.",
+      "items": [
+        {"cue": "Say it with checking.", "answer": "Our designer is checking the menu layout right now."},
+        {"cue": "Say it with the editors.", "answer": "The editors are checking the menu layout right now."},
+        {"cue": "Make it a question.", "answer": "Are the editors checking the menu layout right now?"}
+      ]
+    },
+    {
+      "id": "U3_P2",
+      "unit_number": 3,
+      "pattern_index": 2,
+      "title": "SVO Modal Auxiliaries",
+      "grammar_focus": "S + can/should/must + V + O",
+      "model": "We should confirm the seating chart before Friday.",
+      "items": [
+        {"cue": "Say it with might.", "answer": "We might confirm the seating chart before Friday."},
+        {"cue": "Say it with update.", "answer": "We might update the seating chart before Friday."},
+        {"cue": "Make it a question with should.", "answer": "Should we update the seating chart before Friday?"}
+      ]
+    },
+    {
+      "id": "U4_P1",
+      "unit_number": 4,
+      "pattern_index": 1,
+      "title": "SVOO Double Object",
+      "grammar_focus": "S + V + IO + DO",
+      "model": "Liam sent his colleague a concise summary.",
+      "items": [
+        {"cue": "Say it with handed.", "answer": "Liam handed his colleague a concise summary."},
+        {"cue": "Say it with the client.", "answer": "Liam handed the client a concise summary."},
+        {"cue": "Say it with a revised schedule.", "answer": "Liam handed the client a revised schedule."}
+      ]
+    },
+    {
+      "id": "U4_P2",
+      "unit_number": 4,
+      "pattern_index": 2,
+      "title": "SVOO Request & Negative",
+      "grammar_focus": "Could you + V + IO + DO?",
+      "model": "Nora lent me her spare charger.",
+      "items": [
+        {"cue": "Say it with a travel adapter.", "answer": "Nora lent me her travel adapter."},
+        {"cue": "Make it negative.", "answer": "Nora didn't lend me her travel adapter."},
+        {"cue": "Turn it into a polite request.", "answer": "Could Nora lend me her travel adapter?"}
+      ]
+    },
+    {
+      "id": "U5_P1",
+      "unit_number": 5,
+      "pattern_index": 1,
+      "title": "SVOC Keep / Leave / Find",
+      "grammar_focus": "S + V + O + C(Adj)",
+      "model": "Please keep the meeting notes brief.",
+      "items": [
+        {"cue": "Say it with the hallway clear.", "answer": "Please keep the hallway clear."},
+        {"cue": "Say it with the windows open.", "answer": "Please keep the windows open."},
+        {"cue": "Start with she always keeps.", "answer": "She always keeps the windows open."}
+      ]
+    },
+    {
+      "id": "U5_P2",
+      "unit_number": 5,
+      "pattern_index": 2,
+      "title": "SVOC Make / Call / Consider",
+      "grammar_focus": "S + make + O + Adj/N",
+      "model": "Clear signage makes the station easy to navigate.",
+      "items": [
+        {"cue": "Say it with safer.", "answer": "Clear signage makes the station safer to navigate."},
+        {"cue": "Say it with the trail.", "answer": "Clear signage makes the trail safer to navigate."},
+        {"cue": "Say it in the past tense.", "answer": "Clear signage made the trail safer to navigate."}
+      ]
+    },
+    {
+      "id": "U6_P1",
+      "unit_number": 6,
+      "pattern_index": 1,
+      "title": "Wh-Subject Questions",
+      "grammar_focus": "Who/What(S) + V ...",
+      "model": "Who manages the weekend workshop?",
+      "items": [
+        {"cue": "Say it with coordinates.", "answer": "Who coordinates the weekend workshop?"},
+        {"cue": "Say it in the past tense.", "answer": "Who coordinated the weekend workshop?"},
+        {"cue": "Say it with the photography club.", "answer": "Who coordinated the photography club?"}
+      ]
+    },
+    {
+      "id": "U6_P2",
+      "unit_number": 6,
+      "pattern_index": 2,
+      "title": "Wh-Object Movement",
+      "grammar_focus": "What/Which(O) + Aux + S + V?",
+      "model": "What did you pack for the coast trip?",
+      "items": [
+        {"cue": "Say it with bring.", "answer": "What did you bring for the coast trip?"},
+        {"cue": "Say it with they.", "answer": "What did they bring for the coast trip?"},
+        {"cue": "Change to future with will.", "answer": "What will they bring for the coast trip?"}
+      ]
+    },
+    {
+      "id": "U7_P1",
+      "unit_number": 7,
+      "pattern_index": 1,
+      "title": "Wh-Determiner + Noun",
+      "grammar_focus": "Which/Whose + N + Aux + S + V?",
+      "model": "Which bus stops near the botanical garden?",
+      "items": [
+        {"cue": "Say it with tram.", "answer": "Which tram stops near the botanical garden?"},
+        {"cue": "Ask which route they take.", "answer": "Which route do they take?"},
+        {"cue": "Put it in the past tense.", "answer": "Which route did they take?"}
+      ]
+    },
+    {
+      "id": "U7_P2",
+      "unit_number": 7,
+      "pattern_index": 2,
+      "title": "Wh-Adverbs (How / Where / Why)",
+      "grammar_focus": "How long/far/often + Aux + S + V?",
+      "model": "How often do you visit the neighborhood library?",
+      "items": [
+        {"cue": "Ask with he.", "answer": "How often does he visit the neighborhood library?"},
+        {"cue": "Change to when.", "answer": "When does he visit the neighborhood library?"},
+        {"cue": "Change to why in the past.", "answer": "Why did he visit the neighborhood library?"}
+      ]
+    },
+    {
+      "id": "U8_P1",
+      "unit_number": 8,
+      "pattern_index": 1,
+      "title": "Passive Voice Present",
+      "grammar_focus": "S(Patient) + be + V-en",
+      "model": "These pastries are baked fresh every morning.",
+      "items": [
+        {"cue": "Say it with the bread.", "answer": "The bread is baked fresh every morning."},
+        {"cue": "Say it with delivered.", "answer": "The bread is delivered fresh every morning."},
+        {"cue": "Make it negative.", "answer": "The bread isn't delivered fresh every morning."}
+      ]
+    },
+    {
+      "id": "U8_P2",
+      "unit_number": 8,
+      "pattern_index": 2,
+      "title": "Passive Voice Past & By-Phrase",
+      "grammar_focus": "S + was/were + V-en + by A",
+      "model": "The wooden bridge was repaired by local carpenters.",
+      "items": [
+        {"cue": "Say it with the stone steps.", "answer": "The stone steps were repaired by local carpenters."},
+        {"cue": "Say it with rebuilt.", "answer": "The stone steps were rebuilt by local carpenters."},
+        {"cue": "Say it with volunteers.", "answer": "The stone steps were rebuilt by volunteers."}
+      ]
+    },
+    {
+      "id": "U9_P1",
+      "unit_number": 9,
+      "pattern_index": 1,
+      "title": "Passive Questions",
+      "grammar_focus": "Is/Was + S + V-en?",
+      "model": "Is the gallery closed on Mondays?",
+      "items": [
+        {"cue": "Say it with Tuesdays.", "answer": "Is the gallery closed on Tuesdays?"},
+        {"cue": "Say it in the past tense.", "answer": "Was the gallery closed on Tuesdays?"},
+        {"cue": "Say it with the museum shops.", "answer": "Were the museum shops closed on Tuesdays?"}
+      ]
+    },
+    {
+      "id": "U9_P2",
+      "unit_number": 9,
+      "pattern_index": 2,
+      "title": "Passive with Modals & Wh",
+      "grammar_focus": "Wh + must/can + S + be + V-en?",
+      "model": "These forms can be submitted online.",
+      "items": [
+        {"cue": "Make it a question.", "answer": "Can these forms be submitted online?"},
+        {"cue": "Ask where they can be submitted.", "answer": "Where can these forms be submitted?"},
+        {"cue": "Change can to should.", "answer": "Where should these forms be submitted?"}
+      ]
+    },
+    {
+      "id": "U10_P1",
+      "unit_number": 10,
+      "pattern_index": 1,
+      "title": "Present Perfect Continuous Duration",
+      "grammar_focus": "S + have/has + V-en + for/since",
+      "model": "Elena has lived near the river for six years.",
+      "items": [
+        {"cue": "Say it with since twenty twenty.", "answer": "Elena has lived near the river since twenty twenty."},
+        {"cue": "Say it with worked.", "answer": "Elena has worked near the river since twenty twenty."},
+        {"cue": "Ask how long.", "answer": "How long has Elena worked near the river?"}
+      ]
+    },
+    {
+      "id": "U10_P2",
+      "unit_number": 10,
+      "pattern_index": 2,
+      "title": "Present Perfect Progressive",
+      "grammar_focus": "S + have/has + been + V-ing",
+      "model": "They have been rehearsing the chorus all afternoon.",
+      "items": [
+        {"cue": "Say it with she.", "answer": "She has been rehearsing the chorus all afternoon."},
+        {"cue": "Say it with practicing the violin.", "answer": "She has been practicing the violin all afternoon."},
+        {"cue": "Ask how long.", "answer": "How long has she been practicing the violin?"}
+      ]
+    },
+    {
+      "id": "U11_P1",
+      "unit_number": 11,
+      "pattern_index": 1,
+      "title": "Present Perfect Result",
+      "grammar_focus": "S + have/has + already/yet + V-en",
+      "model": "We have already booked the studio room.",
+      "items": [
+        {"cue": "Make it a question with yet.", "answer": "Have you booked the studio room yet?"},
+        {"cue": "Make it negative with yet.", "answer": "We haven't booked the studio room yet."},
+        {"cue": "Say it with he.", "answer": "He hasn't booked the studio room yet."}
+      ]
+    },
+    {
+      "id": "U11_P2",
+      "unit_number": 11,
+      "pattern_index": 2,
+      "title": "Present Perfect Experience",
+      "grammar_focus": "Have you ever + V-en?",
+      "model": "Have you ever visited a night market in Sydney?",
+      "items": [
+        {"cue": "Say it with tried.", "answer": "Have you ever tried street noodles in Sydney?"},
+        {"cue": "Say it with attended a concert.", "answer": "Have you ever attended a concert in Sydney?"},
+        {"cue": "Answer negatively with never.", "answer": "I have never attended a concert in Sydney."}
+      ]
+    },
+    {
+      "id": "U12_P1",
+      "unit_number": 12,
+      "pattern_index": 1,
+      "title": "Imperative & Negative Questions",
+      "grammar_focus": "Don't V ... / Isn't/Didn't + S ...?",
+      "model": "Don't leave your ticket on the counter.",
+      "items": [
+        {"cue": "Say it with passport.", "answer": "Don't leave your passport on the counter."},
+        {"cue": "Turn it into a gentle reminder with please.", "answer": "Please don't leave your passport on the counter."},
+        {"cue": "Ask negatively if he forgot it.", "answer": "Didn't he forget his passport?"}
+      ]
+    },
+    {
+      "id": "U12_P2",
+      "unit_number": 12,
+      "pattern_index": 2,
+      "title": "Tag Questions Polarity Mirror",
+      "grammar_focus": "S + V ..., Aux(±) + Pron(S)?",
+      "model": "The ferry runs on time, doesn't it?",
+      "items": [
+        {"cue": "Make the main clause negative.", "answer": "The ferry doesn't run on time, does it?"},
+        {"cue": "Change to past tense positive.", "answer": "The ferry ran on time, didn't it?"},
+        {"cue": "Say it with you were late.", "answer": "You were late, weren't you?"}
+      ]
+    },
+    {
+      "id": "U13_P1",
+      "unit_number": 13,
+      "pattern_index": 1,
+      "title": "Nominal Infinitive as Object",
+      "grammar_focus": "S + want/plan/decide + to V",
+      "model": "Owen plans to remodel his home office.",
+      "items": [
+        {"cue": "Say it with hopes.", "answer": "Owen hopes to remodel his home office."},
+        {"cue": "Say it with paint the balcony.", "answer": "Owen hopes to paint the balcony."},
+        {"cue": "Make it negative.", "answer": "Owen doesn't hope to paint the balcony."}
+      ]
+    },
+    {
+      "id": "U13_P2",
+      "unit_number": 13,
+      "pattern_index": 2,
+      "title": "It-Extraposition Infinitive",
+      "grammar_focus": "It is + Adj + to V",
+      "model": "It is helpful to outline your slides early.",
+      "items": [
+        {"cue": "Say it with essential.", "answer": "It is essential to outline your slides early."},
+        {"cue": "Say it with test the microphone.", "answer": "It is essential to test the microphone early."},
+        {"cue": "Make it a question.", "answer": "Is it essential to test the microphone early?"}
+      ]
+    },
+    {
+      "id": "U14_P1",
+      "unit_number": 14,
+      "pattern_index": 1,
+      "title": "Infinitive vs Gerund: Enjoy / Avoid / Finish",
+      "grammar_focus": "S + V + V-ing",
+      "model": "Hannah enjoys sketching coastal cliffs.",
+      "items": [
+        {"cue": "Say it with avoids.", "answer": "Hannah avoids driving during rush hour."},
+        {"cue": "Say it with finished.", "answer": "Hannah finished sorting the receipts."},
+        {"cue": "Ask if she enjoys gardening.", "answer": "Does Hannah enjoy gardening?"}
+      ]
+    },
+    {
+      "id": "U14_P2",
+      "unit_number": 14,
+      "pattern_index": 2,
+      "title": "Infinitive vs Gerund Contrast",
+      "grammar_focus": "decide to V vs consider V-ing",
+      "model": "They decided to postpone the picnic.",
+      "items": [
+        {"cue": "Switch decided to considered.", "answer": "They considered postponing the picnic."},
+        {"cue": "Switch considered to promised.", "answer": "They promised to attend the picnic."},
+        {"cue": "Switch promised to suggested.", "answer": "They suggested moving the picnic indoors."}
+      ]
+    },
+    {
+      "id": "U15_P1",
+      "unit_number": 15,
+      "pattern_index": 1,
+      "title": "Adjectival Infinitive Post-Modifier",
+      "grammar_focus": "N + to V (+ O)",
+      "model": "I have three emails to answer before noon.",
+      "items": [
+        {"cue": "Say it with reports to review.", "answer": "I have three reports to review before noon."},
+        {"cue": "Say it with a parcel to collect.", "answer": "I have a parcel to collect before noon."},
+        {"cue": "Make it negative.", "answer": "I don't have a parcel to collect before noon."}
+      ]
+    },
+    {
+      "id": "U15_P2",
+      "unit_number": 15,
+      "pattern_index": 2,
+      "title": "Adjectival Infinitive with Preposition",
+      "grammar_focus": "N + to V + Prep",
+      "model": "We finally found a quiet bench to sit on.",
+      "items": [
+        {"cue": "Say it with a pen to write with.", "answer": "We finally found a pen to write with."},
+        {"cue": "Say it with a topic to talk about.", "answer": "We finally found a topic to talk about."},
+        {"cue": "Make it a question with do you have.", "answer": "Do you have a topic to talk about?"}
+      ]
+    },
+    {
+      "id": "U16_P1",
+      "unit_number": 16,
+      "pattern_index": 1,
+      "title": "Adverbial Infinitive: Purpose",
+      "grammar_focus": "S + V ... + to V (in order to)",
+      "model": "Ben woke up early to catch the first ferry.",
+      "items": [
+        {"cue": "Say it with to buy fresh herbs.", "answer": "Ben woke up early to buy fresh herbs."},
+        {"cue": "Say it with to avoid the queue.", "answer": "Ben woke up early to avoid the queue."},
+        {"cue": "Ask why he woke up early.", "answer": "Why did Ben wake up early?"}
+      ]
+    },
+    {
+      "id": "U16_P2",
+      "unit_number": 16,
+      "pattern_index": 2,
+      "title": "Adverbial Infinitive: Emotion & Cause",
+      "grammar_focus": "S + be + Adj + to V",
+      "model": "I'm relieved to hear you arrived safely.",
+      "items": [
+        {"cue": "Say it with delighted.", "answer": "I'm delighted to hear you arrived safely."},
+        {"cue": "Say it with surprised to see the snow.", "answer": "I'm surprised to see the snow."},
+        {"cue": "Say it with she was.", "answer": "She was surprised to see the snow."}
+      ]
+    },
+    {
+      "id": "U17_P1",
+      "unit_number": 17,
+      "pattern_index": 1,
+      "title": "Present Participle Post-Modifier",
+      "grammar_focus": "N + V-ing (active)",
+      "model": "The courier holding a blue box is waiting outside.",
+      "items": [
+        {"cue": "Say it with carrying two folders.", "answer": "The courier carrying two folders is waiting outside."},
+        {"cue": "Say it with wearing a yellow jacket.", "answer": "The courier wearing a yellow jacket is waiting outside."},
+        {"cue": "Say it with the volunteers.", "answer": "The volunteers wearing yellow jackets are waiting outside."}
+      ]
+    },
+    {
+      "id": "U17_P2",
+      "unit_number": 17,
+      "pattern_index": 2,
+      "title": "Past Participle Post-Modifier",
+      "grammar_focus": "N + V-en (passive)",
+      "model": "The map drawn by our guide was very clear.",
+      "items": [
+        {"cue": "Say it with posted on the door.", "answer": "The notice posted on the door was very clear."},
+        {"cue": "Say it with written in plain English.", "answer": "The notice written in plain English was very clear."},
+        {"cue": "Say it with the instructions.", "answer": "The instructions written in plain English were very clear."}
+      ]
+    },
+    {
+      "id": "U18_P1",
+      "unit_number": 18,
+      "pattern_index": 1,
+      "title": "Participle Clause: Simultaneous & Reason",
+      "grammar_focus": "V-ing ..., S + V ...",
+      "model": "Checking the timetable, Tara hurried to platform four.",
+      "items": [
+        {"cue": "Say it with grabbing her umbrella.", "answer": "Grabbing her umbrella, Tara hurried to platform four."},
+        {"cue": "Say it with hearing the announcement.", "answer": "Hearing the announcement, Tara hurried to platform four."},
+        {"cue": "Say it with feeling tired, he went to bed early.", "answer": "Feeling tired, he went to bed early."}
+      ]
+    },
+    {
+      "id": "U18_P2",
+      "unit_number": 18,
+      "pattern_index": 2,
+      "title": "Passive Participle Clause",
+      "grammar_focus": "V-en ..., S + V ...",
+      "model": "Surprised by the sudden gust, they folded the tent.",
+      "items": [
+        {"cue": "Say it with built in nineteen twenty.", "answer": "Built in nineteen twenty, the hall remains sturdy."},
+        {"cue": "Say it with located near the park.", "answer": "Located near the park, the café attracts runners."},
+        {"cue": "Say it with seen from the hilltop.", "answer": "Seen from the hilltop, the bay looks calm."}
+      ]
+    },
+    {
+      "id": "U19_P1",
+      "unit_number": 19,
+      "pattern_index": 1,
+      "title": "Trailing Participle Clause",
+      "grammar_focus": "S + V ..., V-ing ...",
+      "model": "Tom sat by the window, listening to rain.",
+      "items": [
+        {"cue": "Say it with sipping herbal tea.", "answer": "Tom sat by the window, sipping herbal tea."},
+        {"cue": "Say it with sketching the skyline.", "answer": "Tom sat by the window, sketching the skyline."},
+        {"cue": "Say it with the lights went out, leaving the room dark.", "answer": "The lights went out, leaving the room dark."}
+      ]
+    },
+    {
+      "id": "U19_P2",
+      "unit_number": 19,
+      "pattern_index": 2,
+      "title": "Perfect Participle Clause",
+      "grammar_focus": "Having V-en ..., S + V ...",
+      "model": "Having packed his bag, Sam double-checked the stove.",
+      "items": [
+        {"cue": "Say it with finished the draft.", "answer": "Having finished the draft, Sam shared the link."},
+        {"cue": "Say it with missed the express train.", "answer": "Having missed the express train, Sam took the bus."},
+        {"cue": "Say it with saved enough money.", "answer": "Having saved enough money, Sam bought a bicycle."}
+      ]
+    }
+  ]
+}

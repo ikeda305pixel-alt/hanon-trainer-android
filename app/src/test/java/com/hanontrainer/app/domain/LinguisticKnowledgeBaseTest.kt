@@ -19,6 +19,9 @@ class LinguisticKnowledgeBaseTest {
             assertEquals(tag, exp.tag)
             assertTrue("whyYouStumble blank for $tag", exp.whyYouStumble.isNotBlank())
             assertTrue("breakthroughTip blank for $tag", exp.breakthroughTip.isNotBlank())
+            assertTrue("theoreticalMechanism blank for $tag", exp.theoreticalMechanism.isNotBlank())
+            assertTrue("attentionChecklist empty for $tag", exp.attentionChecklist.isNotEmpty())
+            assertTrue("attentionChecklist item blank for $tag", exp.attentionChecklist.all { it.isNotBlank() })
 
             when (val d = exp.diagram) {
                 is DiagramSpec.MovementDiagramSpec -> {

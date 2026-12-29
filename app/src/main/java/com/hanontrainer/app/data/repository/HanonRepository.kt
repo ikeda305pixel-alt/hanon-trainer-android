@@ -2,6 +2,8 @@ package com.hanontrainer.app.data.repository
 
 import android.content.Context
 import android.net.Uri
+import com.hanontrainer.app.data.accent.AccentDownloadProgress
+import com.hanontrainer.app.data.accent.AccentPackManager
 import com.hanontrainer.app.data.db.AudioMappingEntity
 import com.hanontrainer.app.data.db.DrillProgressEntity
 import com.hanontrainer.app.data.db.HanonDatabase
@@ -10,6 +12,7 @@ import com.hanontrainer.app.data.importer.ImportProgress
 import com.hanontrainer.app.data.importer.ImportReport
 import com.hanontrainer.app.data.importer.OfficialAudioImporter
 import com.hanontrainer.app.data.prefs.ResumePreferences
+import com.hanontrainer.app.domain.model.AccentTrack
 import com.hanontrainer.app.domain.model.DrillProgressSnapshot
 import com.hanontrainer.app.domain.model.DrillRating
 import com.hanontrainer.app.domain.model.HanonCatalog
@@ -17,12 +20,14 @@ import com.hanontrainer.app.domain.model.ResumePoint
 import com.hanontrainer.app.domain.model.SpeedMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.io.File
 
 class HanonRepository(context: Context) {
 
     private val dao = HanonDatabase.getInstance(context).hanonDao()
     private val prefs = ResumePreferences(context)
     private val importer = OfficialAudioImporter(context)
+    private val accentPackManager = AccentPackManager(context)
 
     val audioMappingsFlow: Flow<Map<Pair<String, SpeedMode>, AudioMappingEntity>> =
         dao.observeAudioMappings().map { list ->
@@ -51,6 +56,23 @@ class HanonRepository(context: Context) {
     val allPinsFlow: Flow<List<StumblePinEntity>> = dao.observeAllPins()
 
     val resumePointFlow: Flow<ResumePoint?> = prefs.resumePointFlow
+
+    val rotationEnabledFlow: Flow<Boolean> = prefs.rotationEnabledFlow
+
+    val rotationPauseSecondsFlow: Flow<Float> = prefs.rotationPauseSecondsFlow
+
+    suspend fun downloadAccentPack(onProgress: (AccentDownloadProgress) -> Unit): List<AccentTrack> =
+        accentPackManager.downloadAndInstall(onProgress = onProgress)
+
+    suspend fun loadAccentTracks(): List<AccentTrack> = accentPackManager.loadInstalledTracks()
+
+    fun resolveAccentAudioFile(track: AccentTrack): File = accentPackManager.resolveAudioFile(track)
+
+    suspend fun deleteAccentPack() = accentPackManager.deletePack()
+
+    suspend fun saveRotationSettings(enabled: Boolean, pauseSeconds: Float) {
+        prefs.saveRotationSettings(enabled, pauseSeconds)
+    }
 
     suspend fun importFromZip(
         uri: Uri,

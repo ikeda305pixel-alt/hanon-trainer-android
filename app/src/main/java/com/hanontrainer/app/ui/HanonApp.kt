@@ -53,22 +53,19 @@ fun HanonApp(viewModel: MainViewModel) {
     val resumePoint by viewModel.resumePoint.collectAsState()
     val homeStats by viewModel.homeStats.collectAsState()
     val importState by viewModel.importState.collectAsState()
+    val accentPackState by viewModel.accentPackState.collectAsState()
     val topWeaknesses by viewModel.topWeaknesses.collectAsState()
 
     val zipPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) {
-            viewModel.importZip(uri)
-        }
+        if (uri != null) viewModel.importZip(uri)
     }
 
     val folderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
-        if (uri != null) {
-            viewModel.importFolder(uri)
-        }
+        if (uri != null) viewModel.importFolder(uri)
     }
 
     val openZipPicker = {
@@ -82,9 +79,7 @@ fun HanonApp(viewModel: MainViewModel) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        if (showSettings) "設定・音声管理" else "英語のハノン トレーナー"
-                    )
+                    Text(if (showSettings) "設定・音声管理" else "英語のハノン トレーナー")
                 },
                 navigationIcon = {
                     if (showSettings) {
@@ -122,8 +117,15 @@ fun HanonApp(viewModel: MainViewModel) {
                 SettingsScreen(
                     mappedAudioCount = homeStats.mappedAudioCount,
                     importState = importState,
+                    accentPackState = accentPackState,
+                    rotationEnabled = playerState.rotationEnabled,
+                    pauseSeconds = playerState.pauseSeconds,
                     onImportZipClick = openZipPicker,
                     onImportFolderClick = openFolderPicker,
+                    onDownloadAccentPackClick = { viewModel.downloadAccentPack() },
+                    onDeleteAccentPackClick = { viewModel.deleteAccentPack() },
+                    onSetRotationEnabled = { viewModel.setRotationEnabled(it) },
+                    onSetPauseSeconds = { viewModel.setPauseSeconds(it) },
                     onClearAudioClick = { viewModel.clearAudioOnly() },
                     onClearProgressClick = { viewModel.clearProgressAndPins() },
                 )
@@ -148,6 +150,14 @@ fun HanonApp(viewModel: MainViewModel) {
                             viewModel.startPinFocusLoop()
                             currentTab = AppTab.PLAYER
                         },
+                        onMultiAccentClick = {
+                            if (accentPackState.installedTracks.isNotEmpty()) {
+                                viewModel.startMultiAccentLoop()
+                                currentTab = AppTab.PLAYER
+                            } else {
+                                showSettings = true
+                            }
+                        },
                         onOpenWeaknessClick = { currentTab = AppTab.WEAKNESS },
                     )
                     AppTab.DRILLS -> DrillListScreen(
@@ -169,6 +179,9 @@ fun HanonApp(viewModel: MainViewModel) {
                         onSkipNext = { viewModel.playerController.skipNext() },
                         onSkipPrevious = { viewModel.playerController.skipPrevious() },
                         onSwitchSpeedMode = { viewModel.playerController.switchSpeedMode(it) },
+                        onSwitchAudioSource = { viewModel.switchAudioSource(it) },
+                        onSetRotationEnabled = { viewModel.setRotationEnabled(it) },
+                        onSetPauseSeconds = { viewModel.setPauseSeconds(it) },
                         onSetPlaybackSpeed = { viewModel.playerController.setPlaybackSpeed(it) },
                         onToggleSingleRepeat = { viewModel.playerController.toggleSingleDrillRepeat() },
                         onToggleAbPoint = { viewModel.playerController.toggleAbPoint() },

@@ -1,6 +1,7 @@
 package com.hanontrainer.app.data.prefs
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -21,6 +22,8 @@ class ResumePreferences(private val context: Context) {
         val LAST_POSITION_MS = longPreferencesKey("last_position_ms")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val UPDATED_AT = longPreferencesKey("updated_at")
+        val ROTATION_ENABLED = booleanPreferencesKey("rotation_enabled")
+        val ROTATION_PAUSE_SECONDS = floatPreferencesKey("rotation_pause_seconds")
     }
 
     val resumePointFlow: Flow<ResumePoint?> = context.resumeDataStore.data.map { prefs ->
@@ -34,6 +37,14 @@ class ResumePreferences(private val context: Context) {
             playbackSpeed = (prefs[Keys.PLAYBACK_SPEED] ?: 1.0f).coerceIn(0.9f, 1.2f),
             updatedAt = prefs[Keys.UPDATED_AT] ?: 0L,
         )
+    }
+
+    val rotationEnabledFlow: Flow<Boolean> = context.resumeDataStore.data.map { prefs ->
+        prefs[Keys.ROTATION_ENABLED] ?: false
+    }
+
+    val rotationPauseSecondsFlow: Flow<Float> = context.resumeDataStore.data.map { prefs ->
+        (prefs[Keys.ROTATION_PAUSE_SECONDS] ?: 1.5f).coerceIn(0f, 10f)
     }
 
     suspend fun saveResumePoint(
@@ -54,6 +65,13 @@ class ResumePreferences(private val context: Context) {
     suspend fun savePlaybackSpeed(speed: Float) {
         context.resumeDataStore.edit { prefs ->
             prefs[Keys.PLAYBACK_SPEED] = speed.coerceIn(0.9f, 1.2f)
+        }
+    }
+
+    suspend fun saveRotationSettings(enabled: Boolean, pauseSeconds: Float) {
+        context.resumeDataStore.edit { prefs ->
+            prefs[Keys.ROTATION_ENABLED] = enabled
+            prefs[Keys.ROTATION_PAUSE_SECONDS] = pauseSeconds.coerceIn(0f, 10f)
         }
     }
 

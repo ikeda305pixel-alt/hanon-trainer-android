@@ -20,8 +20,8 @@ import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -55,10 +55,12 @@ fun HomeScreen(
     onImportFolderClick: () -> Unit,
     onWeakLoopClick: () -> Unit,
     onPinLoopClick: () -> Unit,
+    onMultiAccentClick: () -> Unit,
     onOpenWeaknessClick: () -> Unit,
 ) {
     val scroll = rememberScrollState()
     val hasAudio = stats.mappedAudioCount > 0
+    val hasAnyAudio = hasAudio || stats.accentTrackCount > 0
 
     Column(
         modifier = Modifier
@@ -67,7 +69,6 @@ fun HomeScreen(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 1タップ再開カード（最上部）
         val resumeDrill = resumePoint?.let { HanonCatalog.getDrill(it.drillId) }
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -103,34 +104,34 @@ fun HomeScreen(
                     )
                 } else {
                     Text(
-                        text = if (hasAudio) "最初のドリルから再生できます" else "まずは公式MP3を取り込み",
+                        text = if (hasAnyAudio) "最初のドリルから再生できます" else "まずは公式MP3を取り込み",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "取り込み済み音声: ${stats.mappedAudioCount} / ${HanonCatalog.EXPECTED_OFFICIAL_AUDIO_COUNT} 本",
+                        text = "US公式: ${stats.mappedAudioCount} / ${HanonCatalog.EXPECTED_OFFICIAL_AUDIO_COUNT} 本　UK/AU類題: ${stats.accentTrackCount} 本",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
                     )
                 }
                 Spacer(Modifier.height(14.dp))
                 Button(
-                    onClick = if (hasAudio) onResumeClick else onImportZipClick,
+                    onClick = if (hasAnyAudio) onResumeClick else onImportZipClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Icon(
-                        imageVector = if (hasAudio) Icons.Rounded.PlayArrow else Icons.Rounded.FolderZip,
+                        imageVector = if (hasAnyAudio) Icons.Rounded.PlayArrow else Icons.Rounded.FolderZip,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (hasAudio) {
+                        text = if (hasAnyAudio) {
                             if (resumeDrill != null) "続きを再生する" else "再生を始める"
                         } else {
                             "公式ZIPを1タップで自動展開"
@@ -142,7 +143,6 @@ fun HomeScreen(
             }
         }
 
-        // 未取り込み時 or インポート中の案内
         if (!hasAudio || importState.isImporting) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -170,18 +170,12 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = onImportZipClick,
-                                modifier = Modifier.weight(1f),
-                            ) {
+                            Button(onClick = onImportZipClick, modifier = Modifier.weight(1f)) {
                                 Icon(Icons.Rounded.FolderZip, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("ZIP選択")
                             }
-                            OutlinedButton(
-                                onClick = onImportFolderClick,
-                                modifier = Modifier.weight(1f),
-                            ) {
+                            OutlinedButton(onClick = onImportFolderClick, modifier = Modifier.weight(1f)) {
                                 Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("フォルダ選択")
@@ -192,7 +186,6 @@ fun HomeScreen(
             }
         }
 
-        // ワンタップ特訓入口
         Text(
             text = "集中特訓モード",
             style = MaterialTheme.typography.titleSmall,
@@ -223,6 +216,44 @@ fun HomeScreen(
             )
         }
 
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            onClick = onMultiAccentClick,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.Public,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(30.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "UK / AU 4話者 多アクセント周回",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = if (stats.accentTrackCount > 0) {
+                            "オリジナル類題 ${stats.accentTrackCount} トラック導入済み・タップで周回開始"
+                        } else {
+                            "無料・APIキー不要｜タップして設定から1タップ取得"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         OutlinedButton(
             onClick = onOpenWeaknessClick,
             modifier = Modifier
@@ -232,10 +263,9 @@ fun HomeScreen(
         ) {
             Icon(Icons.Rounded.Psychology, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("言語理論ベース「弱点 TOP3」を見る")
+            Text("言語理論「弱点 TOP3 & 全16図解事典」")
         }
 
-        // 全体進捗カード
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),

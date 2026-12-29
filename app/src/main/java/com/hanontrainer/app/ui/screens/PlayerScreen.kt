@@ -1,5 +1,6 @@
 package com.hanontrainer.app.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hanontrainer.app.data.db.StumblePinEntity
+import com.hanontrainer.app.domain.model.AudioSourceType
 import com.hanontrainer.app.domain.model.DrillProgressSnapshot
 import com.hanontrainer.app.domain.model.DrillRating
 import com.hanontrainer.app.domain.model.HanonCatalog
@@ -68,6 +71,9 @@ fun PlayerScreen(
     onSkipNext: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSwitchSpeedMode: (SpeedMode) -> Unit,
+    onSwitchAudioSource: (AudioSourceType) -> Unit,
+    onSetRotationEnabled: (Boolean) -> Unit,
+    onSetPauseSeconds: (Float) -> Unit,
     onSetPlaybackSpeed: (Float) -> Unit,
     onToggleSingleRepeat: () -> Unit,
     onToggleAbPoint: () -> Unit,
@@ -91,7 +97,7 @@ fun PlayerScreen(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 上部: 現在のドリル情報 & slow/natural 切替
+        // 上部: 現在のドリル情報 & 音源ソース切替 (US公式 / UK / AU)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -125,7 +131,47 @@ fun PlayerScreen(
                     )
                 }
 
-                if (drill != null) {
+                // 音源切替チップ
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AudioSourceType.entries.forEach { source ->
+                        FilterChip(
+                            selected = playerState.activeSourceType == source,
+                            onClick = { onSwitchAudioSource(source) },
+                            label = { Text(source.shortLabel, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+
+                if (playerState.activeAccentTrackTitle != null) {
+                    Text(
+                        text = playerState.activeAccentTrackTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Unit ${drill?.unitNumber ?: ""}・${playerState.activeSourceType.label}（オリジナル類題）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    playerState.activeAccentModelSentence?.takeIf { it.isNotBlank() }?.let { model ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = "Model: $model",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                } else if (drill != null) {
                     Text(
                         text = drill.displayCode,
                         style = MaterialTheme.typography.headlineMedium,
@@ -171,11 +217,6 @@ fun PlayerScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
-                    Text(
-                        text = "ホームの「続きから再開」または「ドリル一覧」から選んでください。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }
@@ -205,7 +246,7 @@ fun PlayerScreen(
             }
         }
 
-        // シークバー & 速度・A-Bリピート
+        // シークバー & 速度・A-B・周回ローテーション
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -235,10 +276,7 @@ fun PlayerScreen(
                 }
 
                 // 速度 0.9x - 1.2x
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(0.9f, 1.0f, 1.1f, 1.2f).forEach { speed ->
                         FilterChip(
                             selected = kotlin.math.abs(playerState.playbackSpeed - speed) < 0.03f,
@@ -270,10 +308,7 @@ fun PlayerScreen(
                             Text("クリア", style = MaterialTheme.typography.labelMedium)
                         }
                     }
-                    OutlinedButton(
-                        onClick = onToggleSingleRepeat,
-                        modifier = Modifier.weight(1f),
-                    ) {
+                    OutlinedButton(onClick = onToggleSingleRepeat, modifier = Modifier.weight(1f)) {
                         Icon(
                             imageVector = if (playerState.loopMode == PlaybackLoopMode.SINGLE_DRILL) {
                                 Icons.Rounded.RepeatOne
@@ -285,13 +320,46 @@ fun PlayerScreen(
                         Text("1曲", style = MaterialTheme.typography.labelMedium)
                     }
                 }
+
+                // 周回ローテーション & ポーズ秒数
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "周回ごとに話者/アクセント切替",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Switch(
+                        checked = playerState.rotationEnabled,
+                        onCheckedChange = onSetRotationEnabled,
+                    )
+                }
+                if (playerState.rotationEnabled) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("間:", style = MaterialTheme.typography.labelSmall)
+                        listOf(0f, 1.5f, 3.0f, 5.0f).forEach { sec ->
+                            FilterChip(
+                                selected = kotlin.math.abs(playerState.pauseSeconds - sec) < 0.2f,
+                                onClick = { onSetPauseSeconds(sec) },
+                                label = { Text("${sec.let { if (it == 0f) "0" else "%.1f".format(it) }}s", style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
             }
         }
 
         // 親指ゾーン: 特大「3秒前にピン刺し」ボタン
         Button(
             onClick = onAddPinMinus3s,
-            enabled = drill != null,
+            enabled = drill != null && playerState.activeSourceType == AudioSourceType.US_OFFICIAL,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
@@ -310,7 +378,7 @@ fun PlayerScreen(
             )
         }
 
-        // 親指ゾーン: −5s / −3s / 再生・停止 / 次へ
+        // 親指ゾーン: −5s / −3s / 再生・停止 / 前・次
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -349,7 +417,6 @@ fun PlayerScreen(
             }
         }
 
-        // 即評価バー (◎ / △ / × / +1詰まり)
         if (drill != null) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -403,7 +470,6 @@ fun PlayerScreen(
             }
         }
 
-        // このドリルのピン一覧
         if (drillPins.isNotEmpty()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),

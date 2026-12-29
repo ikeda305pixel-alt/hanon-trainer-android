@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hanontrainer.app.data.accent.AccentDownloadProgress
 import com.hanontrainer.app.data.db.AudioMappingEntity
 import com.hanontrainer.app.data.db.StumblePinEntity
 import com.hanontrainer.app.data.importer.ImportProgress
@@ -11,6 +12,8 @@ import com.hanontrainer.app.data.importer.ImportReport
 import com.hanontrainer.app.data.repository.HanonRepository
 import com.hanontrainer.app.domain.diagnostics.WeaknessAggregator
 import com.hanontrainer.app.domain.diagnostics.WeaknessSummary
+import com.hanontrainer.app.domain.model.AccentTrack
+import com.hanontrainer.app.domain.model.AudioSourceType
 import com.hanontrainer.app.domain.model.DrillProgressSnapshot
 import com.hanontrainer.app.domain.model.DrillRating
 import com.hanontrainer.app.domain.model.HanonCatalog
@@ -35,6 +38,14 @@ data class ImportUiState(
     val errorMessage: String? = null,
 )
 
+data class AccentPackUiState(
+    val isDownloading: Boolean = false,
+    val progress: AccentDownloadProgress? = null,
+    val installedTracks: List<AccentTrack> = emptyList(),
+    val statusMessage: String? = null,
+    val errorMessage: String? = null,
+)
+
 data class HomeStats(
     val goodCount: Int = 0,
     val fairCount: Int = 0,
@@ -42,6 +53,7 @@ data class HomeStats(
     val totalPlays: Int = 0,
     val totalPins: Int = 0,
     val mappedAudioCount: Int = 0,
+    val accentTrackCount: Int = 0,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -51,6 +63,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _importState = MutableStateFlow(ImportUiState())
     val importState: StateFlow<ImportUiState> = _importState.asStateFlow()
+
+    private val _accentPackState = MutableStateFlow(AccentPackUiState())
+    val accentPackState: StateFlow<AccentPackUiState> = _accentPackState.asStateFlow()
 
     val playerState: StateFlow<PlayerUiState> = playerController.state
 
@@ -70,7 +85,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         progressMap,
         allPins,
         audioMappings,
-    ) { progress, pins, mappings ->
+        _accentPackState,
+    ) { progress, pins, mappings, accent ->
         HomeStats(
             goodCount = progress.values.count { it.rating == DrillRating.GOOD },
             fairCount = progress.values.count { it.rating == DrillRating.FAIR },
@@ -78,6 +94,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             totalPlays = progress.values.sumOf { it.playCount },
             totalPins = pins.size,
             mappedAudioCount = mappings.size,
+            accentTrackCount = accent.installedTracks.size,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeStats())
 
@@ -96,6 +113,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         playerController.connect()
+        viewModelScope.launch {
+            val tracks = runCatching { repository.loadAccentTracks() }.getOrDefault(emptyList())
+            playerController.updateAccentTracks(tracks)
+            _accentPackState.update { it.copy(installedTracks = tracks) }
+        }
+        viewModelScope.launch {
+            repository.audioMappingsFlow.collect { mappings ->
+                playerController.updateHasUsOfficialAudio(mappings.isNotEmpty())
+            }
+        }
+        viewModelScope.launch {
+            combine(
+                repository.rotationEnabledFlow,
+                repository.rotationPauseSecondsFlow,
+            ) { enabled, pause -> enabled to pause }
+                .collect { (enabled, pause) ->
+                    playerController.updateRotationPrefs(enabled, pause)
+                }
+        }
     }
 
     fun importZip(uri: Uri) {
@@ -136,6 +172,60 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun downloadAccentPack() {
+        if (_accentPackState.value.isDownloading) return
+        viewModelScope.launch {
+            _accentPackState.update {
+                it.copy(isDownloading = true, progress = null, statusMessage = null, errorMessage = null)
+            }
+            runCatching {
+                repository.downloadAccentPack { progress ->
+                    _accentPackState.update { it.copy(progress = progress) }
+                }
+            }.onSuccess { tracks ->
+                playerController.updateAccentTracks(tracks)
+                _accentPackState.value = AccentPackUiState(
+                    isDownloading = false,
+                    installedTracks = tracks,
+                    statusMessage = "UK/AU 4話者パックを導入しました（${tracks.size} トラック）",
+                )
+            }.onFailure { err ->
+                _accentPackState.update {
+                    it.copy(
+                        isDownloading = false,
+                        progress = null,
+                        errorMessage = "パック取得に失敗しました: ${err.message}",
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteAccentPack() {
+        viewModelScope.launch {
+            repository.deleteAccentPack()
+            playerController.updateAccentTracks(emptyList())
+            _accentPackState.value = AccentPackUiState(statusMessage = "UK/AU パックを削除しました")
+        }
+    }
+
+    fun startMultiAccentLoop() {
+        val tracks = _accentPackState.value.installedTracks
+        playerController.startMultiAccentLoop(tracks)
+    }
+
+    fun switchAudioSource(sourceType: AudioSourceType) {
+        playerController.switchAudioSource(sourceType)
+    }
+
+    fun setRotationEnabled(enabled: Boolean) {
+        playerController.setRotationEnabled(enabled)
+    }
+
+    fun setPauseSeconds(seconds: Float) {
+        playerController.setPauseSeconds(seconds)
+    }
+
     fun clearImportReport() {
         _importState.update { it.copy(lastReport = null, errorMessage = null) }
     }
@@ -152,7 +242,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 playerController.playDrill(firstMapped.first, firstMapped.second, 0L)
                 true
             } else {
-                false
+                val firstAccent = _accentPackState.value.installedTracks.firstOrNull()
+                if (firstAccent != null) {
+                    playerController.playAccentTrack(firstAccent)
+                    true
+                } else {
+                    false
+                }
             }
         }
     }

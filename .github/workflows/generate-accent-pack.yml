@@ -1,0 +1,70 @@
+name: Generate UK/AU Original Drill Pack
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/accent_pack/**"
+      - ".github/workflows/generate-accent-pack.yml"
+  workflow_dispatch:
+
+jobs:
+  generate:
+    name: Generate 4-Speaker UK/AU Audio Pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ffmpeg and edge-tts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir edge-tts
+
+      - name: Validate original drills JSON
+        run: |
+          python3 -m unittest discover -s tools/accent_pack -p "test_*.py" -v
+
+      - name: Generate hanon-uk-au-pack-v1.zip
+        run: |
+          mkdir -p dist
+          python3 tools/accent_pack/generate_accent_pack.py --output dist/hanon-uk-au-pack-v1.zip --concurrency 4
+          ls -lh dist/hanon-uk-au-pack-v1.zip
+
+      - name: Upload Pack Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanon-uk-au-pack-v1
+          path: dist/hanon-uk-au-pack-v1.zip
+          retention-days: 30
+
+      - name: Publish accent-pack-v1 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: accent-pack-v1
+          name: UK/AU 4-Speaker Original Practice Pack v1
+          body: |
+            ## UK / AU 4話者オリジナル類題パック v1 (`accent-pack-v1`)
+
+            - **著作権クリーン**: 書籍例文を一切含まない、Unit 1〜19 各2パターン（計38ドリル）の完全オリジナル類題スクリプト
+            - **4話者構成（APIキー不要）**:
+              - UK 女性: `en-GB-SoniaNeural`
+              - UK 男性: `en-GB-RyanNeural`
+              - AU 女性: `en-AU-NatashaNeural`
+              - AU 男性: `en-AU-WilliamNeural`
+            - **合計**: 152トラック（`32kbps / 24kHz / mono MP3`）
+            - アプリ内の **「設定 → UK/AUパックを1タップ取得」** から自動でダウンロード＆展開されます。
+          files: dist/hanon-uk-au-pack-v1.zip
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

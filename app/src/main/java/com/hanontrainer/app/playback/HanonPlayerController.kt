@@ -11,7 +11,11 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.hanontrainer.app.data.db.StumblePinEntity
 import com.hanontrainer.app.data.repository.HanonRepository
+import com.hanontrainer.app.domain.audio.AccentRotationPlanner
 import com.hanontrainer.app.domain.audio.LoopWindowCalculator
+import com.hanontrainer.app.domain.model.AccentRotationConfig
+import com.hanontrainer.app.domain.model.AccentTrack
+import com.hanontrainer.app.domain.model.AudioSourceType
 import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.LinguisticTag
 import com.hanontrainer.app.domain.model.PlaybackLoopMode
@@ -37,12 +41,18 @@ data class QueueEntry(
     val startMs: Long = 0L,
     val endMs: Long? = null,
     val pinId: Long? = null,
+    val accentTrack: AccentTrack? = null,
 )
 
 data class PlayerUiState(
     val isConnected: Boolean = false,
     val currentDrillId: String? = null,
     val currentSpeedMode: SpeedMode = SpeedMode.NATURAL,
+    val activeSourceType: AudioSourceType = AudioSourceType.US_OFFICIAL,
+    val activeAccentTrackTitle: String? = null,
+    val activeAccentModelSentence: String? = null,
+    val rotationEnabled: Boolean = false,
+    val pauseSeconds: Float = 1.5f,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
@@ -64,14 +74,19 @@ class HanonPlayerController(
     private val repository: HanonRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val ttsFallback = OnDeviceTtsFallback(context)
     private var controller: MediaController? = null
     private var monitorJob: Job? = null
+    private var pauseJob: Job? = null
     private var queue: List<QueueEntry> = emptyList()
     private var queueIndex: Int = 0
     private var lastSavedAtMs: Long = 0L
     private var activeEntryEndMs: Long? = null
     private var activeEntryStartMs: Long = 0L
     private var isTransitioning: Boolean = false
+    private var cachedAccentTracks: List<AccentTrack> = emptyList()
+    private var hasUsOfficialAudio: Boolean = false
+    private var lastUnitForAccent: Int = 1
 
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -96,6 +111,18 @@ class HanonPlayerController(
                 handleTrackEnded()
             }
         }
+    }
+
+    fun updateAccentTracks(tracks: List<AccentTrack>) {
+        cachedAccentTracks = tracks
+    }
+
+    fun updateHasUsOfficialAudio(hasAudio: Boolean) {
+        hasUsOfficialAudio = hasAudio
+    }
+
+    fun updateRotationPrefs(enabled: Boolean, pauseSeconds: Float) {
+        _state.update { it.copy(rotationEnabled = enabled, pauseSeconds = pauseSeconds.coerceIn(0f, 10f)) }
     }
 
     fun connect() {
@@ -134,7 +161,6 @@ class HanonPlayerController(
                     _state.update { it.copy(positionMs = pos, durationMs = dur) }
 
                     if (player.isPlaying && !isTransitioning) {
-                        // A-Bリピート優先チェック
                         val abStart = ui.abStartMs
                         val abEnd = ui.abEndMs
                         if (abStart != null && abEnd != null && pos >= abEnd) {
@@ -151,9 +177,11 @@ class HanonPlayerController(
                             }
                         }
 
-                        // 2秒おきに自動しおりを保存
                         val now = System.currentTimeMillis()
-                        if (ui.currentDrillId != null && now - lastSavedAtMs >= 2_000L) {
+                        if (ui.activeSourceType == AudioSourceType.US_OFFICIAL &&
+                            ui.currentDrillId != null &&
+                            now - lastSavedAtMs >= 2_000L
+                        ) {
                             lastSavedAtMs = now
                             repository.saveResumePoint(
                                 drillId = ui.currentDrillId,
@@ -175,6 +203,8 @@ class HanonPlayerController(
         startPositionMs: Long = 0L,
         loopMode: PlaybackLoopMode = PlaybackLoopMode.NORMAL,
     ) {
+        pauseJob?.cancel()
+        ttsFallback.stop()
         val entries = HanonCatalog.drills.map { drill ->
             val mode = if (drill.hasSlowNatural) {
                 if (preferredMode == SpeedMode.STANDARD) SpeedMode.NATURAL else preferredMode
@@ -186,6 +216,7 @@ class HanonPlayerController(
         val idx = entries.indexOfFirst { it.drillId == drillId }.coerceAtLeast(0)
         queue = entries
         queueIndex = idx
+        HanonCatalog.getDrill(drillId)?.let { if (it.unitNumber >= 1) lastUnitForAccent = it.unitNumber }
         _state.update {
             it.copy(
                 loopMode = loopMode,
@@ -202,11 +233,124 @@ class HanonPlayerController(
         }
     }
 
+    fun playAccentTrack(track: AccentTrack) {
+        pauseJob?.cancel()
+        ttsFallback.stop()
+        lastUnitForAccent = track.unitNumber
+        val sameSourceTracks = cachedAccentTracks.filter { it.sourceType == track.sourceType }
+            .ifEmpty { listOf(track) }
+        queue = sameSourceTracks.map {
+            QueueEntry(
+                drillId = "U${it.unitNumber}_01",
+                speedMode = SpeedMode.NATURAL,
+                accentTrack = it,
+            )
+        }
+        queueIndex = sameSourceTracks.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+        _state.update {
+            it.copy(
+                loopMode = PlaybackLoopMode.NORMAL,
+                activeTagFilter = null,
+                abStartMs = null,
+                abEndMs = null,
+                activePinWindow = null,
+                errorMessage = null,
+                infoMessage = "${track.sourceType.label} で再生中",
+            )
+        }
+        scope.launch { loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = false) }
+    }
+
+    fun startMultiAccentLoop(tracks: List<AccentTrack>, preferredUnit: Int? = null) {
+        if (tracks.isEmpty()) {
+            _state.update { it.copy(infoMessage = "UK/AU パックが未導入です。設定から1タップで取得できます。") }
+            return
+        }
+        pauseJob?.cancel()
+        ttsFallback.stop()
+        val unitFiltered = preferredUnit?.let { u ->
+            tracks.filter { it.unitNumber == u }
+        }.orEmpty()
+        val selected = if (unitFiltered.isNotEmpty()) unitFiltered else tracks
+        lastUnitForAccent = selected.first().unitNumber
+        queue = selected.map {
+            QueueEntry(
+                drillId = "U${it.unitNumber}_01",
+                speedMode = SpeedMode.NATURAL,
+                accentTrack = it,
+            )
+        }
+        queueIndex = 0
+        _state.update {
+            it.copy(
+                loopMode = PlaybackLoopMode.WEAK_DRILLS,
+                rotationEnabled = true,
+                loopCount = 0,
+                activeTagFilter = null,
+                abStartMs = null,
+                abEndMs = null,
+                activePinWindow = null,
+                errorMessage = null,
+                infoMessage = "UK/AU 多アクセント周回 (${selected.size}トラック) を開始",
+            )
+        }
+        scope.launch {
+            repository.saveRotationSettings(true, _state.value.pauseSeconds)
+            loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = false)
+        }
+    }
+
+    fun switchAudioSource(sourceType: AudioSourceType) {
+        val currentDrill = _state.value.currentDrillId?.let { HanonCatalog.getDrill(it) }
+        val targetUnit = (currentDrill?.unitNumber ?: lastUnitForAccent).coerceIn(1, 19)
+        lastUnitForAccent = targetUnit
+
+        if (sourceType == AudioSourceType.US_OFFICIAL) {
+            val drillId = currentDrill?.id ?: HanonCatalog.buildDrillId(targetUnit, 1)
+            playDrill(drillId, _state.value.currentSpeedMode, 0L, _state.value.loopMode)
+            return
+        }
+
+        val matchingTrack = cachedAccentTracks.firstOrNull {
+            it.sourceType == sourceType && it.unitNumber == targetUnit
+        } ?: cachedAccentTracks.firstOrNull { it.sourceType == sourceType }
+
+        if (matchingTrack != null) {
+            playAccentTrack(matchingTrack)
+        } else {
+            // パック未ダウンロード時は Android 内蔵 TTS でモデル文プレビュー
+            val preview = "Unit $targetUnit ${sourceType.label} preview. Tap settings to download the full UK and AU practice pack."
+            val spoke = ttsFallback.speak(preview, sourceType)
+            _state.update {
+                it.copy(
+                    infoMessage = if (spoke) {
+                        "${sourceType.shortLabel} プレビュー再生中（フルパックは設定から1タップ取得）"
+                    } else {
+                        "${sourceType.shortLabel} パックは設定から1タップで取得できます"
+                    }
+                )
+            }
+        }
+    }
+
+    fun setRotationEnabled(enabled: Boolean) {
+        _state.update { it.copy(rotationEnabled = enabled) }
+        scope.launch { repository.saveRotationSettings(enabled, _state.value.pauseSeconds) }
+    }
+
+    fun setPauseSeconds(seconds: Float) {
+        val clamped = seconds.coerceIn(0f, 10f)
+        _state.update { it.copy(pauseSeconds = clamped) }
+        scope.launch { repository.saveRotationSettings(_state.value.rotationEnabled, clamped) }
+    }
+
     fun startWeakDrillLoop(weakDrillIds: List<String>, preferredMode: SpeedMode = SpeedMode.NATURAL) {
         if (weakDrillIds.isEmpty()) {
             _state.update { it.copy(infoMessage = "△ / × の弱点ドリルがまだありません。") }
             return
         }
+        pauseJob?.cancel()
+        ttsFallback.stop()
         val entries = weakDrillIds.mapNotNull { id ->
             val drill = HanonCatalog.getDrill(id) ?: return@mapNotNull null
             val mode = if (drill.hasSlowNatural) {
@@ -238,6 +382,8 @@ class HanonPlayerController(
             _state.update { it.copy(infoMessage = "${tag.title} の該当ドリルがありません。") }
             return
         }
+        pauseJob?.cancel()
+        ttsFallback.stop()
         val entries = drillIds.mapNotNull { id ->
             val drill = HanonCatalog.getDrill(id) ?: return@mapNotNull null
             val mode = if (drill.hasSlowNatural) {
@@ -268,6 +414,8 @@ class HanonPlayerController(
             _state.update { it.copy(infoMessage = "つまずきピン（📍）がまだありません。") }
             return
         }
+        pauseJob?.cancel()
+        ttsFallback.stop()
         val entries = pins.map { pin ->
             val mode = runCatching { SpeedMode.valueOf(pin.speedMode) }.getOrDefault(SpeedMode.NATURAL)
             val window = LoopWindowCalculator.pinLoopWindow(pin.positionMs, durationMs = 0L)
@@ -304,6 +452,58 @@ class HanonPlayerController(
         } ?: return
 
         val entry = queue.getOrNull(queueIndex) ?: return
+
+        // Phase 3: UK/AU オリジナル類題トラック再生
+        val accentTrack = entry.accentTrack
+        if (accentTrack != null) {
+            val file = repository.resolveAccentAudioFile(accentTrack)
+            if (!file.exists()) {
+                _state.update { it.copy(errorMessage = "音声ファイルが見つかりません: ${accentTrack.relativeFilePath}") }
+                return
+            }
+            val mediaItem = MediaItem.Builder()
+                .setMediaId(accentTrack.id)
+                .setUri(Uri.fromFile(file))
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle("${accentTrack.title} (${accentTrack.sourceType.shortLabel})")
+                        .setArtist("Unit ${accentTrack.unitNumber}・${accentTrack.sourceType.label}")
+                        .build()
+                )
+                .build()
+
+            isTransitioning = true
+            try {
+                val startPos = overrideStartMs ?: 0L
+                activeEntryStartMs = startPos
+                activeEntryEndMs = null
+                lastUnitForAccent = accentTrack.unitNumber
+
+                player.setMediaItem(mediaItem, startPos)
+                player.playbackParameters = PlaybackParameters(_state.value.playbackSpeed)
+                player.prepare()
+                player.play()
+
+                _state.update {
+                    it.copy(
+                        currentDrillId = HanonCatalog.buildDrillId(accentTrack.unitNumber, 1),
+                        activeSourceType = accentTrack.sourceType,
+                        activeAccentTrackTitle = accentTrack.title,
+                        activeAccentModelSentence = accentTrack.modelSentence,
+                        positionMs = startPos,
+                        queueSize = queue.size,
+                        queueIndex = queueIndex,
+                        activePinWindow = null,
+                        errorMessage = null,
+                    )
+                }
+            } finally {
+                isTransitioning = false
+            }
+            return
+        }
+
+        // US 公式音声再生
         val drill = HanonCatalog.getDrill(entry.drillId) ?: return
         val mapping = repository.resolveAudioMapping(entry.drillId, entry.speedMode)
         if (mapping == null) {
@@ -341,6 +541,7 @@ class HanonPlayerController(
             val startPos = overrideStartMs ?: entry.startMs
             activeEntryStartMs = startPos
             activeEntryEndMs = entry.endMs
+            if (drill.unitNumber >= 1) lastUnitForAccent = drill.unitNumber
 
             player.setMediaItem(mediaItem, startPos)
             player.playbackParameters = PlaybackParameters(_state.value.playbackSpeed)
@@ -357,6 +558,9 @@ class HanonPlayerController(
                 it.copy(
                     currentDrillId = drill.id,
                     currentSpeedMode = resolvedMode,
+                    activeSourceType = AudioSourceType.US_OFFICIAL,
+                    activeAccentTrackTitle = null,
+                    activeAccentModelSentence = null,
                     positionMs = startPos,
                     queueSize = queue.size,
                     queueIndex = queueIndex,
@@ -390,12 +594,52 @@ class HanonPlayerController(
 
     private fun handleTrackEnded() {
         val ui = _state.value
+        val pauseDelayMs = AccentRotationPlanner.pauseMs(
+            AccentRotationConfig(enabled = ui.rotationEnabled, pauseSeconds = ui.pauseSeconds)
+        )
+
         when (ui.loopMode) {
             PlaybackLoopMode.SINGLE_DRILL -> {
-                _state.update { it.copy(loopCount = it.loopCount + 1) }
-                controller?.seekTo(0L)
-                controller?.play()
-                ui.currentDrillId?.let { id -> scope.launch { repository.incrementPlayCount(id) } }
+                val nextLap = ui.loopCount + 1
+                _state.update { it.copy(loopCount = nextLap) }
+                pauseJob?.cancel()
+                pauseJob = scope.launch {
+                    if (pauseDelayMs > 0L) delay(pauseDelayMs)
+                    if (ui.rotationEnabled && cachedAccentTracks.isNotEmpty()) {
+                        val available = buildAvailableSources()
+                        val nextSource = AccentRotationPlanner.sourceForLap(
+                            lapIndex = nextLap,
+                            config = AccentRotationConfig(enabled = true, pauseSeconds = ui.pauseSeconds),
+                            availableSources = available,
+                        )
+                        val rotatedTrack = if (nextSource != AudioSourceType.US_OFFICIAL) {
+                            cachedAccentTracks.firstOrNull {
+                                it.sourceType == nextSource && it.unitNumber == lastUnitForAccent
+                            } ?: cachedAccentTracks.firstOrNull { it.sourceType == nextSource }
+                        } else null
+                        if (rotatedTrack != null) {
+                            queue = queue.toMutableList().apply {
+                                if (queueIndex in indices) {
+                                    this[queueIndex] = this[queueIndex].copy(accentTrack = rotatedTrack)
+                                }
+                            }
+                            _state.update { it.copy(infoMessage = "周回 $nextLap: ${nextSource.label} へ自動切替") }
+                            loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = false)
+                            return@launch
+                        } else {
+                            queue = queue.toMutableList().apply {
+                                if (queueIndex in indices) {
+                                    this[queueIndex] = this[queueIndex].copy(accentTrack = null)
+                                }
+                            }
+                            loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = true)
+                            return@launch
+                        }
+                    }
+                    controller?.seekTo(0L)
+                    controller?.play()
+                    ui.currentDrillId?.let { id -> repository.incrementPlayCount(id) }
+                }
             }
             PlaybackLoopMode.WEAK_DRILLS, PlaybackLoopMode.TAG_TRAINING -> {
                 if (queue.isNotEmpty()) {
@@ -405,19 +649,32 @@ class HanonPlayerController(
                     _state.update {
                         it.copy(loopCount = if (completedCycle) it.loopCount + 1 else it.loopCount)
                     }
-                    scope.launch { loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = true) }
+                    pauseJob?.cancel()
+                    pauseJob = scope.launch {
+                        if (pauseDelayMs > 0L && ui.rotationEnabled) delay(pauseDelayMs)
+                        loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = queue[queueIndex].accentTrack == null)
+                    }
                 }
             }
             PlaybackLoopMode.PIN_FOCUS -> handlePinSegmentEnded()
             PlaybackLoopMode.NORMAL -> {
                 if (queueIndex + 1 < queue.size) {
                     queueIndex += 1
-                    scope.launch { loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = true) }
+                    scope.launch {
+                        loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = queue[queueIndex].accentTrack == null)
+                    }
                 } else {
                     _state.update { it.copy(loopCount = it.loopCount + 1, isPlaying = false) }
                 }
             }
         }
+    }
+
+    private fun buildAvailableSources(): Set<AudioSourceType> {
+        val set = mutableSetOf<AudioSourceType>()
+        if (hasUsOfficialAudio) set.add(AudioSourceType.US_OFFICIAL)
+        cachedAccentTracks.forEach { set.add(it.sourceType) }
+        return set
     }
 
     fun togglePlayPause() {
@@ -444,36 +701,36 @@ class HanonPlayerController(
 
     fun skipNext() {
         if (queue.isEmpty()) return
+        pauseJob?.cancel()
         queueIndex = (queueIndex + 1) % queue.size
         _state.update { it.copy(abStartMs = null, abEndMs = null) }
-        scope.launch { loadAndPlayCurrent(overrideStartMs = queue[queueIndex].startMs, incrementPlay = true) }
+        scope.launch {
+            loadAndPlayCurrent(overrideStartMs = queue[queueIndex].startMs, incrementPlay = queue[queueIndex].accentTrack == null)
+        }
     }
 
     fun skipPrevious() {
         if (queue.isEmpty()) return
+        pauseJob?.cancel()
         queueIndex = if (queueIndex - 1 < 0) queue.lastIndex else queueIndex - 1
         _state.update { it.copy(abStartMs = null, abEndMs = null) }
-        scope.launch { loadAndPlayCurrent(overrideStartMs = queue[queueIndex].startMs, incrementPlay = true) }
+        scope.launch {
+            loadAndPlayCurrent(overrideStartMs = queue[queueIndex].startMs, incrementPlay = queue[queueIndex].accentTrack == null)
+        }
     }
 
     fun switchSpeedMode(targetMode: SpeedMode) {
         val drillId = _state.value.currentDrillId ?: return
         val drill = HanonCatalog.getDrill(drillId) ?: return
         if (!drill.hasSlowNatural) return
-        val player = controller
-        val currentRatio = if (player != null && player.duration > 0L) {
-            player.currentPosition.toFloat() / player.duration.toFloat()
-        } else 0f
-        val newStartMs = if (currentRatio > 0.05f && player != null && player.duration > 0L) {
-            0L // natural/slowは長さが異なるため先頭または同比率から再生（安全のため先頭）
-        } else 0L
+        if (_state.value.activeSourceType != AudioSourceType.US_OFFICIAL) return
 
         if (queue.getOrNull(queueIndex)?.drillId == drillId) {
             queue = queue.toMutableList().apply {
                 this[queueIndex] = this[queueIndex].copy(speedMode = targetMode)
             }
         }
-        scope.launch { loadAndPlayCurrent(overrideStartMs = newStartMs, incrementPlay = false) }
+        scope.launch { loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = false) }
     }
 
     fun setPlaybackSpeed(speed: Float) {
@@ -545,6 +802,7 @@ class HanonPlayerController(
 
     private fun persistResumeNow() {
         val ui = _state.value
+        if (ui.activeSourceType != AudioSourceType.US_OFFICIAL) return
         val drillId = ui.currentDrillId ?: return
         scope.launch {
             repository.saveResumePoint(drillId, ui.currentSpeedMode, ui.positionMs, ui.playbackSpeed)
@@ -553,7 +811,9 @@ class HanonPlayerController(
 
     fun release() {
         persistResumeNow()
+        pauseJob?.cancel()
         monitorJob?.cancel()
+        ttsFallback.shutdown()
         controller?.removeListener(playerListener)
         controller?.release()
         controller = null

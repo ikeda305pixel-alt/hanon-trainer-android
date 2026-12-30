@@ -19,6 +19,7 @@ enum class DrillCommandKind(val defaultBadge: String, val jaLabel: String) {
     PROGRESSIVE("⚡ PROGRESSIVE", "進行形"),
     PERFECT("⚡ PERFECT", "完了形"),
     SUBJECT_SWAP("⚡ SUBJECT", "差し替え"),
+    WH_CUE("⚡ WH?", "疑問詞キュー"),
     CUSTOM_CUE("⚡ CUE", "変換指示"),
 }
 
@@ -42,6 +43,11 @@ enum class StreamStepRole {
     ANSWER,
 }
 
+data class TimeRange(
+    val startMs: Long,
+    val endMs: Long,
+)
+
 data class DrillStreamStep(
     val key: String,
     val role: StreamStepRole,
@@ -53,6 +59,7 @@ data class DrillStreamStep(
     val baseReferenceText: String? = null,
     val sourceSegment: TranscriptSegment? = null,
     val originalItemIndex: Int? = null,
+    val occurrences: List<TimeRange> = listOf(TimeRange(startMs, endMs)),
 )
 
 /**
@@ -112,8 +119,24 @@ object DrillCommandParser {
 
     private val PRONOUN_SWAPS: Set<String> = setOf("he", "she", "they", "we", "you", "i")
 
+    private val WH_WORDS: Set<String> = setOf(
+        "who", "whom", "what", "where", "when", "why", "how", "whose", "which",
+    )
+    private val WH_PREPOSITIONS: Set<String> = setOf(
+        "with", "to", "for", "from", "about", "at", "in", "on", "by", "of",
+        "into", "after", "before", "until", "since", "under", "over", "between", "during",
+    )
+    private val DISALLOWED_WH_CUE_TOKENS: Set<String> = setOf(
+        "do", "does", "did", "am", "is", "are", "was", "were", "be", "been", "being",
+        "can", "could", "will", "would", "shall", "should", "may", "might", "must",
+        "have", "has", "had",
+        "i", "you", "he", "she", "it", "we", "they",
+        "there", "this", "that", "these", "those",
+    )
+    private val WH_HEAD_MODIFIERS: Set<String> = setOf("how", "what", "which", "whose")
+
     private val TRAILING_BRACKET_REGEX = Regex("""^(.*?)[\s]*[\(\[]([^\)\]]+)[\)\]][\.!\?\s]*$""")
-    private val TRAILING_DELIMITED_REGEX = Regex("""^(.+?[\.\!\?;:—–]+|.+?,)\s+([A-Za-z]+(?:\s+[A-Za-z]+)?)[\.\!\?]*$""")
+    private val TRAILING_DELIMITED_REGEX = Regex("""^(.+?[\.\!\?;:—–]+|.+?,)\s+([A-Za-z]+(?:\s+[A-Za-z]+){0,2})[\.\!\?]*$""")
     private val WORD_REGEX = Regex("""[A-Za-z0-9']+""")
     private val YES_WORD_REGEX = Regex("""(?i)\byes\b""")
     private val NO_WORD_REGEX = Regex("""(?i)\bno\b""")
@@ -122,6 +145,28 @@ object DrillCommandParser {
     private fun normalizeToken(raw: String): String {
         val trimmed = raw.trim().trim { it in ".,!?;:()[]\"'—–" }
         return trimmed.replace(Regex("""\s+"""), " ").lowercase()
+    }
+
+    private fun matchWhCue(token: String): ParsedCommand? {
+        val normalized = normalizeToken(token)
+        if (normalized.isEmpty()) return null
+        val words = normalized.split(' ').filter { it.isNotBlank() }
+        if (words.isEmpty() || words.size > 3) return null
+        if (words.any { '\'' in it || it in DISALLOWED_WH_CUE_TOKENS }) return null
+
+        val isWhCue = when {
+            words.size == 1 && words[0] in WH_WORDS -> true
+            words.size in 2..3 && words[0] in WH_PREPOSITIONS && words[1] in WH_WORDS -> true
+            words.size == 2 && words[0] in WH_HEAD_MODIFIERS -> true
+            else -> false
+        }
+        if (!isWhCue) return null
+
+        return ParsedCommand(
+            kind = DrillCommandKind.WH_CUE,
+            rawToken = normalized,
+            badgeText = "⚡ ${words.joinToString(" ").uppercase()}?",
+        )
     }
 
     private fun matchStandaloneOrPronoun(token: String): ParsedCommand? {
@@ -142,14 +187,14 @@ object DrillCommandParser {
                 badgeText = "⚡ ${normalized.uppercase()}",
             )
         }
-        return null
+        return matchWhCue(token)
     }
 
     fun parseSegment(rawText: String): ParsedSegment {
         val trimmed = rawText.trim()
         if (trimmed.isEmpty()) return ParsedSegment("", null, false)
 
-        // Rule A: Pure standalone command or pronoun cue
+        // Rule A: Pure standalone command, pronoun cue, or short WH cue
         matchStandaloneOrPronoun(trimmed)?.let { cmd ->
             return ParsedSegment(leadingText = "", command = cmd, isPureCommand = true)
         }
@@ -168,7 +213,7 @@ object DrillCommandParser {
             }
         }
 
-        // Rule C: Trailing delimited command after sentence boundary (min 2 words in leading)
+        // Rule C: Trailing delimited command or short WH cue after sentence boundary (min 2 words in leading)
         TRAILING_DELIMITED_REGEX.find(trimmed)?.let { match ->
             val leading = match.groupValues[1].trim()
             val trailingRaw = match.groupValues[2].trim()
@@ -185,6 +230,15 @@ object DrillCommandParser {
                     ),
                     isPureCommand = false,
                 )
+            }
+            if (leadingWordCount >= 2) {
+                matchWhCue(trailingRaw)?.let { whCmd ->
+                    return ParsedSegment(
+                        leadingText = leading,
+                        command = whCmd,
+                        isPureCommand = false,
+                    )
+                }
             }
         }
 
@@ -361,7 +415,79 @@ object DrillCommandParser {
                 }
             }
         }
-        return steps
+        return mergeConsecutiveRepeats(steps)
+    }
+
+    private fun normalizeForSimilarity(text: String): String =
+        text.lowercase()
+            .replace(Regex("""[^a-z0-9\s]"""), "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+
+    private fun levenshteinDistance(a: String, b: String): Int {
+        if (a == b) return 0
+        if (a.isEmpty()) return b.length
+        if (b.isEmpty()) return a.length
+
+        val shorter = if (a.length <= b.length) a else b
+        val longer = if (a.length <= b.length) b else a
+        var prev = IntArray(shorter.length + 1) { it }
+        var curr = IntArray(shorter.length + 1)
+
+        for (i in 1..longer.length) {
+            curr[0] = i
+            for (j in 1..shorter.length) {
+                val cost = if (longer[i - 1] == shorter[j - 1]) 0 else 1
+                curr[j] = minOf(
+                    curr[j - 1] + 1,
+                    prev[j] + 1,
+                    prev[j - 1] + cost,
+                )
+            }
+            val tmp = prev
+            prev = curr
+            curr = tmp
+        }
+        return prev[shorter.length]
+    }
+
+    fun textSimilarity(a: String, b: String): Double {
+        val na = normalizeForSimilarity(a)
+        val nb = normalizeForSimilarity(b)
+        if (na.isEmpty() || nb.isEmpty()) return 0.0
+        if (na == nb) return 1.0
+        val maxLen = maxOf(na.length, nb.length)
+        return 1.0 - (levenshteinDistance(na, nb).toDouble() / maxLen.toDouble())
+    }
+
+    fun areRepeatSentences(a: String, b: String, threshold: Double = 0.90): Boolean =
+        textSimilarity(a, b) >= threshold
+
+    /**
+     * 連続する同一（または類似度90%以上）の英文ステップを1枚のカードへ統合し、
+     * `occurrences` に各発話のタイムスタンプ範囲（1回目・2回目…）を保持する。
+     */
+    fun mergeConsecutiveRepeats(steps: List<DrillStreamStep>): List<DrillStreamStep> {
+        if (steps.size <= 1) return steps
+        val merged = mutableListOf<DrillStreamStep>()
+        for (curr in steps) {
+            val prev = merged.lastOrNull()
+            val bothSentences = prev != null &&
+                (prev.role == StreamStepRole.BASE || prev.role == StreamStepRole.ANSWER) &&
+                (curr.role == StreamStepRole.BASE || curr.role == StreamStepRole.ANSWER)
+            if (prev != null && bothSentences && areRepeatSentences(prev.text, curr.text)) {
+                val preferCurrText = curr.sourceSegment?.isEdited == true && prev.sourceSegment?.isEdited != true
+                merged[merged.lastIndex] = prev.copy(
+                    endMs = maxOf(prev.endMs, curr.endMs),
+                    text = if (preferCurrText) curr.text else prev.text,
+                    sourceSegment = if (preferCurrText) curr.sourceSegment else prev.sourceSegment,
+                    occurrences = prev.occurrences + curr.occurrences,
+                )
+            } else {
+                merged.add(curr)
+            }
+        }
+        return merged
     }
 
     fun buildOriginalStream(script: OriginalDrillScript, durationMs: Long): List<DrillStreamStep> {

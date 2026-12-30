@@ -141,4 +141,56 @@ class TranscriptSyncResolverTest {
         assertEquals(CommandBarPhase.IDLE, atNextBase.phase)
         assertNull(atNextBase.command)
     }
+
+    @Test
+    fun filterVisibleStepsUpToPositionHidesFutureStepsCompletely() {
+        val steps = listOf(
+            DrillStreamStep("s0", StreamStepRole.BASE, 2_000L, 4_000L, text = "First."),
+            DrillStreamStep("s1", StreamStepRole.ANSWER, 6_000L, 8_000L, text = "Second."),
+            DrillStreamStep("s2", StreamStepRole.BASE, 10_000L, 12_000L, text = "Third."),
+        )
+
+        assertTrue(TranscriptSyncResolver.filterVisibleStepsUpToPosition(steps, 0L).isEmpty())
+        assertTrue(TranscriptSyncResolver.filterVisibleStepsUpToPosition(steps, 1_999L).isEmpty())
+        assertEquals(listOf("s0"), TranscriptSyncResolver.filterVisibleStepsUpToPosition(steps, 2_000L).map { it.key })
+        assertEquals(listOf("s0"), TranscriptSyncResolver.filterVisibleStepsUpToPosition(steps, 5_999L).map { it.key })
+        assertEquals(listOf("s0", "s1"), TranscriptSyncResolver.filterVisibleStepsUpToPosition(steps, 6_000L).map { it.key })
+        assertEquals(listOf("s0", "s1", "s2"), TranscriptSyncResolver.filterVisibleStepsUpToPosition(steps, 15_000L).map { it.key })
+        // Seeking back hides future steps again
+        assertEquals(listOf("s0"), TranscriptSyncResolver.filterVisibleStepsUpToPosition(steps, 3_000L).map { it.key })
+    }
+
+    @Test
+    fun resolveOccurrenceIndexTracksFirstAndSecondRepeats() {
+        val whCmd = ParsedCommand(DrillCommandKind.WH_CUE, "with whom", "⚡ WITH WHOM?")
+        val mergedAnswer = DrillStreamStep(
+            key = "a0",
+            role = StreamStepRole.ANSWER,
+            startMs = 35_000L,
+            endMs = 42_500L,
+            text = "With whom did you visit Finland?",
+            occurrences = listOf(
+                com.hanontrainer.app.domain.asr.TimeRange(35_000L, 38_500L),
+                com.hanontrainer.app.domain.asr.TimeRange(39_000L, 42_500L),
+            ),
+        )
+        assertEquals(0, TranscriptSyncResolver.resolveOccurrenceIndex(mergedAnswer, 35_000L))
+        assertEquals(0, TranscriptSyncResolver.resolveOccurrenceIndex(mergedAnswer, 38_800L))
+        assertEquals(1, TranscriptSyncResolver.resolveOccurrenceIndex(mergedAnswer, 39_000L))
+        assertEquals(1, TranscriptSyncResolver.resolveOccurrenceIndex(mergedAnswer, 41_000L))
+
+        val stream = listOf(
+            DrillStreamStep("b0", StreamStepRole.BASE, 30_000L, 32_500L, text = "I visited Finland with Ken."),
+            DrillStreamStep("c0", StreamStepRole.COMMAND, 32_800L, 33_600L, command = whCmd),
+            DrillStreamStep("p0", StreamStepRole.PAUSE, 33_600L, 35_000L, command = whCmd),
+            mergedAnswer,
+        )
+        // Command bar keeps ⚡ WITH WHOM? across BOTH occurrences of the merged answer
+        val occ1State = TranscriptSyncResolver.resolveCommandBarState(stream, 36_000L)
+        assertEquals(CommandBarPhase.ANSWER, occ1State.phase)
+        assertEquals("⚡ WITH WHOM?", occ1State.command?.badgeText)
+        val occ2State = TranscriptSyncResolver.resolveCommandBarState(stream, 40_000L)
+        assertEquals(CommandBarPhase.ANSWER, occ2State.phase)
+        assertEquals("⚡ WITH WHOM?", occ2State.command?.badgeText)
+    }
 }

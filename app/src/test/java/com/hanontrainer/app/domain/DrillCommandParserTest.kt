@@ -196,4 +196,84 @@ class DrillCommandParserTest {
             ).isEmpty(),
         )
     }
+
+    @Test
+    fun parsesShortWhQuestionCuesWithoutTriggeringOnFullQuestions() {
+        val positiveCases = listOf(
+            "With whom?" to "⚡ WITH WHOM?",
+            "Who?" to "⚡ WHO?",
+            "Whom?" to "⚡ WHOM?",
+            "What?" to "⚡ WHAT?",
+            "Where?" to "⚡ WHERE?",
+            "When?" to "⚡ WHEN?",
+            "Why?" to "⚡ WHY?",
+            "How?" to "⚡ HOW?",
+            "Whose?" to "⚡ WHOSE?",
+            "Which?" to "⚡ WHICH?",
+            "How often?" to "⚡ HOW OFTEN?",
+            "At what time?" to "⚡ AT WHAT TIME?",
+        )
+        for ((input, expectedBadge) in positiveCases) {
+            val parsed = DrillCommandParser.parseSegment(input)
+            assertTrue("Expected pure command for '$input'", parsed.isPureCommand)
+            assertEquals("Wrong kind for '$input'", DrillCommandKind.WH_CUE, parsed.command?.kind)
+            assertEquals("Wrong badge for '$input'", expectedBadge, parsed.command?.badgeText)
+        }
+
+        val trailingCue = DrillCommandParser.parseSegment("I visited Finland with Ken. With whom?")
+        assertFalse(trailingCue.isPureCommand)
+        assertEquals("I visited Finland with Ken.", trailingCue.leadingText)
+        assertEquals(DrillCommandKind.WH_CUE, trailingCue.command?.kind)
+        assertEquals("⚡ WITH WHOM?", trailingCue.command?.badgeText)
+
+        val fullQuestions = listOf(
+            "With whom did you visit Finland?",
+            "Who are you?",
+            "What is this?",
+            "Where do you live?",
+            "How are you?",
+            "What's your name?",
+        )
+        for (q in fullQuestions) {
+            val parsed = DrillCommandParser.parseSegment(q)
+            assertFalse("Unexpected pure command for full question '$q'", parsed.isPureCommand)
+            assertNull("Unexpected command extracted from full question '$q'", parsed.command)
+        }
+    }
+
+    @Test
+    fun mergesConsecutiveRepeatSentencesIntoSingleCardWithOccurrences() {
+        val segments = listOf(
+            TranscriptSegment(1L, "U6_04", SpeedMode.NATURAL, 0, 30_000L, 32_500L, "I visited Finland with Ken.", false, "small.en"),
+            TranscriptSegment(2L, "U6_04", SpeedMode.NATURAL, 1, 32_800L, 33_600L, "With whom?", false, "small.en"),
+            TranscriptSegment(3L, "U6_04", SpeedMode.NATURAL, 2, 35_000L, 38_500L, "With whom did you visit Finland?", false, "small.en"),
+            TranscriptSegment(4L, "U6_04", SpeedMode.NATURAL, 3, 39_000L, 42_500L, "With whom did you visit Finland?", false, "small.en"),
+        )
+        val steps = DrillCommandParser.buildAsrStream(segments)
+        assertEquals(
+            listOf(StreamStepRole.BASE, StreamStepRole.COMMAND, StreamStepRole.PAUSE, StreamStepRole.ANSWER),
+            steps.map { it.role },
+        )
+        val mergedAnswer = steps.last()
+        assertEquals(35_000L, mergedAnswer.startMs)
+        assertEquals(42_500L, mergedAnswer.endMs)
+        assertEquals(2, mergedAnswer.occurrences.size)
+        assertEquals(35_000L, mergedAnswer.occurrences[0].startMs)
+        assertEquals(38_500L, mergedAnswer.occurrences[0].endMs)
+        assertEquals(39_000L, mergedAnswer.occurrences[1].startMs)
+        assertEquals(42_500L, mergedAnswer.occurrences[1].endMs)
+
+        // Near-duplicate (>= 90% similarity) merges; distinct sentence stays separate
+        val nearDup = listOf(
+            TranscriptSegment(10L, "U6_04", SpeedMode.NATURAL, 0, 1_000L, 3_000L, "With whom did you visit Finland?", false, "small.en"),
+            TranscriptSegment(11L, "U6_04", SpeedMode.NATURAL, 1, 3_500L, 5_500L, "With whom did you visit Finlands?", false, "small.en"),
+            TranscriptSegment(12L, "U6_04", SpeedMode.NATURAL, 2, 6_000L, 8_000L, "She likes music.", false, "small.en"),
+            TranscriptSegment(13L, "U6_04", SpeedMode.NATURAL, 3, 8_500L, 10_500L, "She doesn't like music.", false, "small.en"),
+        )
+        val nearMerged = DrillCommandParser.buildAsrStream(nearDup)
+        assertEquals(3, nearMerged.size)
+        assertEquals(2, nearMerged[0].occurrences.size)
+        assertEquals(1, nearMerged[1].occurrences.size)
+        assertEquals(1, nearMerged[2].occurrences.size)
+    }
 }

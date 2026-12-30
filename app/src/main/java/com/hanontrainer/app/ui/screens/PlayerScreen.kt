@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
@@ -198,6 +199,7 @@ fun PlayerScreen(
     var showMemoSheet by remember { mutableStateOf(false) }
     var showGrammarSheet by remember { mutableStateOf(false) }
     var showPlaybackSettingsSheet by remember { mutableStateOf(false) }
+    var showFullScriptSheet by remember { mutableStateOf(false) }
 
     var memoDraft by remember(drill?.id) {
         mutableStateOf(progress?.stumbleMemo.orEmpty())
@@ -228,8 +230,11 @@ fun PlayerScreen(
     val sentenceSteps = remember(streamSteps) {
         streamSteps.filter { it.role == StreamStepRole.BASE || it.role == StreamStepRole.ANSWER }
     }
-    val activeSentenceIndex = remember(sentenceSteps, playerState.positionMs) {
-        TranscriptSyncResolver.findActiveStreamIndex(sentenceSteps, playerState.positionMs)
+    val visibleSentenceSteps = remember(sentenceSteps, playerState.positionMs) {
+        TranscriptSyncResolver.filterVisibleStepsUpToPosition(sentenceSteps, playerState.positionMs)
+    }
+    val activeVisibleIndex = remember(visibleSentenceSteps, playerState.positionMs) {
+        TranscriptSyncResolver.findActiveStreamIndex(visibleSentenceSteps, playerState.positionMs)
     }
     val selectedSpec = AsrModelSpec.fromId(asrModelState.selectedModelId)
     val cachedModelDiffers = effectiveOriginalScript == null &&
@@ -259,10 +264,14 @@ fun PlayerScreen(
             }
     }
 
-    // 再生位置に連動した中央フォーカス自動スクロール（英文ストリーム専用）
-    LaunchedEffect(activeSentenceIndex, isManualScrollPaused, sentenceSteps.size) {
-        if (!isManualScrollPaused && activeSentenceIndex >= 0 && activeSentenceIndex < sentenceSteps.size) {
-            val targetIdx = (activeSentenceIndex - 1).coerceAtLeast(0)
+    // 再生位置に連動して出現した最新カードへ自動追従（未来カード非表示）
+    LaunchedEffect(visibleSentenceSteps.size, activeVisibleIndex, isManualScrollPaused) {
+        if (!isManualScrollPaused && visibleSentenceSteps.isNotEmpty()) {
+            val targetIdx = if (activeVisibleIndex >= 0) {
+                activeVisibleIndex
+            } else {
+                visibleSentenceSteps.lastIndex
+            }
             try {
                 programmaticScrollInProgress = true
                 listState.animateScrollToItem(index = targetIdx, scrollOffset = 0)
@@ -372,6 +381,12 @@ fun PlayerScreen(
                         }
                     }
 
+                    HeaderToolButton(
+                        icon = Icons.AutoMirrored.Rounded.FormatListBulleted,
+                        label = "一覧",
+                        hasBadge = false,
+                        onClick = { showFullScriptSheet = true },
+                    )
                     HeaderToolButton(
                         icon = Icons.Rounded.Edit,
                         label = "メモ",
@@ -715,6 +730,29 @@ fun PlayerScreen(
                                             }
                                         }
                                     }
+                                } else if (visibleSentenceSteps.isEmpty()) {
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.padding(24.dp),
+                                        ) {
+                                            Text(
+                                                text = "再生位置に合わせて英文が1フレーズずつ出現します",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            OutlinedButton(onClick = { showFullScriptSheet = true }) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Rounded.FormatListBulleted,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Spacer(Modifier.width(4.dp))
+                                                Text("全スクリプト一覧から頭出し")
+                                            }
+                                        }
+                                    }
                                 } else {
                                     val showJaForSentences = showOriginalJa && effectiveOriginalScript != null
                                     LazyColumn(
@@ -729,21 +767,39 @@ fun PlayerScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         itemsIndexed(
-                                            items = sentenceSteps,
+                                            items = visibleSentenceSteps,
                                             key = { _, item -> item.key },
                                         ) { idx, step ->
-                                            val isActive = idx == activeSentenceIndex
-                                            val isPast = activeSentenceIndex >= 0 && idx < activeSentenceIndex
+                                            val isActive = idx == activeVisibleIndex
+                                            val isPast = activeVisibleIndex >= 0 && idx < activeVisibleIndex
                                             val revealed = TranscriptSyncResolver.shouldRevealStreamAnswer(
                                                 step = step,
                                                 stepIndex = idx,
-                                                activeIndex = activeSentenceIndex,
+                                                activeIndex = activeVisibleIndex,
                                                 textDisplayMode = textDisplayMode,
                                                 tempRevealClosed = tempRevealClosed,
                                                 manuallyRevealedKeys = manuallyRevealedKeys.toSet(),
                                             )
 
-                                            // なだれ込み＋フォーカス演出
+                                            val occurrenceLabel = if (step.occurrences.size > 1) {
+                                                val occNum = if (isActive) {
+                                                    TranscriptSyncResolver.resolveOccurrenceIndex(step, playerState.positionMs) + 1
+                                                } else {
+                                                    step.occurrences.size
+                                                }
+                                                "$occNum/${step.occurrences.size}"
+                                            } else {
+                                                null
+                                            }
+
+                                            // 出現時のフェード＋スライドイン演出＋フォーカス強調
+                                            var entered by remember(step.key) { mutableStateOf(false) }
+                                            LaunchedEffect(step.key) { entered = true }
+                                            val enterProgress by animateFloatAsState(
+                                                targetValue = if (entered) 1f else 0f,
+                                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                                label = "stepEnter",
+                                            )
                                             val targetAlpha = when {
                                                 isActive -> 1f
                                                 isPast -> 0.58f
@@ -765,7 +821,8 @@ fun PlayerScreen(
                                                 .fillMaxWidth()
                                                 .animateItem()
                                                 .graphicsLayer {
-                                                    this.alpha = alpha
+                                                    this.alpha = alpha * enterProgress
+                                                    this.translationY = (1f - enterProgress) * 28f
                                                     this.scaleX = scale
                                                     this.scaleY = scale
                                                 }
@@ -778,6 +835,7 @@ fun PlayerScreen(
                                                     isActive = isActive,
                                                     isOriginalModel = effectiveOriginalScript != null,
                                                     showJa = showJaForSentences,
+                                                    occurrenceLabel = occurrenceLabel,
                                                     onClick = { onSeekTo(step.startMs) },
                                                     onEdit = step.sourceSegment?.let { seg ->
                                                         {
@@ -794,6 +852,7 @@ fun PlayerScreen(
                                                     isActive = isActive,
                                                     revealed = revealed,
                                                     showJa = showJaForSentences,
+                                                    occurrenceLabel = occurrenceLabel,
                                                     onClick = {
                                                         if (!revealed) {
                                                             manuallyRevealedKeys.add(step.key)
@@ -907,7 +966,7 @@ fun PlayerScreen(
 
                     // 手動スクロール時のみ表示する「現在位置へ戻る」小チップ
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = isManualScrollPaused && activeSentenceIndex >= 0 && sentenceSteps.isNotEmpty() && !hideAll,
+                        visible = isManualScrollPaused && activeVisibleIndex >= 0 && visibleSentenceSteps.isNotEmpty() && !hideAll,
                         enter = fadeIn() + slideInVertically { it / 2 },
                         exit = fadeOut() + slideOutVertically { it / 2 },
                         modifier = Modifier
@@ -920,7 +979,7 @@ fun PlayerScreen(
                             shadowElevation = 4.dp,
                             modifier = Modifier.clickable {
                                 isManualScrollPaused = false
-                                val targetIdx = (activeSentenceIndex - 1).coerceAtLeast(0)
+                                val targetIdx = activeVisibleIndex.coerceAtLeast(0)
                                 coroutineScope.launch {
                                     try {
                                         programmaticScrollInProgress = true
@@ -1636,6 +1695,150 @@ fun PlayerScreen(
         }
     }
 
+    // === モーダルシート4: 全スクリプト一覧（頭出し用） ===
+    if (showFullScriptSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val activeKey = visibleSentenceSteps.getOrNull(activeVisibleIndex)?.key
+        val showJaForSheet = showOriginalJa && effectiveOriginalScript != null
+        ModalBottomSheet(
+            onDismissRequest = { showFullScriptSheet = false },
+            sheetState = sheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "全スクリプト一覧（${sentenceSteps.size} フレーズ）",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "タップするとそのフレーズの先頭へジャンプします",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (sentenceSteps.isEmpty()) {
+                    Text(
+                        text = "表示できるスクリプトはまだありません。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
+                } else {
+                    val primaryColor = MaterialTheme.colorScheme.primary
+                    val secondaryColor = MaterialTheme.colorScheme.secondary
+                    val verbalColor = EmeraldGood
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        itemsIndexed(
+                            items = sentenceSteps,
+                            key = { _, item -> "sheet_${item.key}" },
+                        ) { _, step ->
+                            val isCurrent = step.key == activeKey
+                            val roleLabel = when {
+                                step.role == StreamStepRole.ANSWER -> "ANSWER"
+                                effectiveOriginalScript != null -> "MODEL"
+                                else -> "BASE"
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isCurrent) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                },
+                                border = if (isCurrent) BorderStroke(1.5.dp, primaryColor) else null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        isManualScrollPaused = false
+                                        showFullScriptSheet = false
+                                        onSeekTo(step.startMs)
+                                    },
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = formatMs(step.startMs),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isCurrent) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = roleLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (step.role == StreamStepRole.ANSWER) verbalColor else primaryColor,
+                                        )
+                                        if (step.occurrences.size > 1) {
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                            ) {
+                                                Text(
+                                                    text = "×${step.occurrences.size}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        text = if (step.role == StreamStepRole.ANSWER) {
+                                            buildHighlightedAnswer(
+                                                step.text,
+                                                activeUnitNumber,
+                                                step.baseReferenceText,
+                                                primaryColor,
+                                                secondaryColor,
+                                                verbalColor,
+                                            )
+                                        } else {
+                                            buildHighlightedSentence(
+                                                step.text,
+                                                activeUnitNumber,
+                                                primaryColor,
+                                                secondaryColor,
+                                                verbalColor,
+                                            )
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                        ),
+                                    )
+                                    if (showJaForSheet && step.jaText.isNotBlank()) {
+                                        Text(
+                                            text = step.jaText,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // 文字起こしテキスト手動修正ダイアログ
     val targetEdit = editingSegment
     if (targetEdit != null) {
@@ -1849,6 +2052,7 @@ private fun BaseSentenceCard(
     isActive: Boolean,
     isOriginalModel: Boolean,
     showJa: Boolean,
+    occurrenceLabel: String? = null,
     onClick: () -> Unit,
     onEdit: (() -> Unit)?,
 ) {
@@ -1899,9 +2103,32 @@ private fun BaseSentenceCard(
                         )
                     }
                 }
-                if (onEdit != null) {
-                    IconButton(onClick = onEdit, modifier = Modifier.size(26.dp)) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "修正", modifier = Modifier.size(14.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (occurrenceLabel != null) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (isActive) {
+                                primaryColor.copy(alpha = 0.20f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                            },
+                        ) {
+                            Text(
+                                text = occurrenceLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isActive) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                    if (onEdit != null) {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(26.dp)) {
+                            Icon(Icons.Rounded.Edit, contentDescription = "修正", modifier = Modifier.size(14.dp))
+                        }
                     }
                 }
             }
@@ -1942,6 +2169,7 @@ private fun AnswerSentenceCard(
     isActive: Boolean,
     revealed: Boolean,
     showJa: Boolean,
+    occurrenceLabel: String? = null,
     onClick: () -> Unit,
     onEdit: (() -> Unit)?,
     onPin: () -> Unit,
@@ -1972,27 +2200,52 @@ private fun AnswerSentenceCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "ANSWER",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isActive) verbalColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = formatMs(step.startMs),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (step.sourceSegment?.isEdited == true) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            text = "編集済",
+                            text = "ANSWER",
                             style = MaterialTheme.typography.labelSmall,
-                            color = EmeraldGood,
                             fontWeight = FontWeight.Bold,
+                            color = if (isActive) verbalColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Text(
+                            text = formatMs(step.startMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (step.sourceSegment?.isEdited == true) {
+                            Text(
+                                text = "編集済",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = EmeraldGood,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    if (occurrenceLabel != null) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (isActive) {
+                                verbalColor.copy(alpha = 0.20f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                            },
+                            modifier = Modifier.padding(end = 4.dp),
+                        ) {
+                            Text(
+                                text = occurrenceLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isActive) verbalColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            )
+                        }
                     }
                 }
                 if (revealed) {
@@ -2086,7 +2339,7 @@ private fun HeaderToolButton(
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(

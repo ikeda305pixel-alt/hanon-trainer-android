@@ -201,6 +201,46 @@ object TranscriptSyncResolver {
             StreamStepRole.BASE -> CommandBarState(CommandBarPhase.IDLE)
         }
     }
+
+    /**
+     * ネタバレ完全防止フィルタ：現在再生位置までに開始しているステップ（過去＋現在）のみ返す。
+     * 未来のステップ（startMs > positionMs）は一切含めない。
+     */
+    fun filterVisibleStepsUpToPosition(
+        steps: List<DrillStreamStep>,
+        positionMs: Long,
+    ): List<DrillStreamStep> {
+        if (steps.isEmpty()) return emptyList()
+        val pos = positionMs.coerceAtLeast(0L)
+        return steps.filter { it.startMs <= pos }
+    }
+
+    /**
+     * 連続リピート統合されたカード内で、現在再生位置が何回目の発話中か（0-indexed）を返す。
+     */
+    fun resolveOccurrenceIndex(
+        step: DrillStreamStep,
+        positionMs: Long,
+    ): Int {
+        val occs = step.occurrences
+        if (occs.size <= 1) return 0
+        val pos = positionMs.coerceAtLeast(0L)
+
+        val exact = occs.indexOfFirst { pos >= it.startMs && pos < it.endMs }
+        if (exact >= 0) return exact
+
+        if (pos < occs.first().startMs) return 0
+
+        var lastPassed = 0
+        for (i in occs.indices) {
+            if (occs[i].startMs <= pos) {
+                lastPassed = i
+            } else {
+                break
+            }
+        }
+        return lastPassed
+    }
 }
 
 enum class CommandBarPhase {

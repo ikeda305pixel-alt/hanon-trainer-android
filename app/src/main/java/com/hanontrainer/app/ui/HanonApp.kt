@@ -59,6 +59,7 @@ fun HanonApp(viewModel: MainViewModel) {
     val transcribedTrackKeys by viewModel.transcribedTrackKeys.collectAsState()
     val resumePoint by viewModel.resumePoint.collectAsState()
     val textDisplayMode by viewModel.textDisplayMode.collectAsState()
+    val showOriginalJa by viewModel.showOriginalJa.collectAsState()
     val homeStats by viewModel.homeStats.collectAsState()
     val importState by viewModel.importState.collectAsState()
     val accentPackState by viewModel.accentPackState.collectAsState()
@@ -66,6 +67,7 @@ fun HanonApp(viewModel: MainViewModel) {
     val trackTranscriptionState by viewModel.trackTranscriptionState.collectAsState()
     val batchTranscriptionState by viewModel.batchTranscriptionState.collectAsState()
     val currentTranscriptSegments by viewModel.currentTranscriptSegments.collectAsState()
+    val currentTrackCoverage by viewModel.currentTrackCoverage.collectAsState()
     val topWeaknesses by viewModel.topWeaknesses.collectAsState()
     val attentionFocus by viewModel.attentionFocus.collectAsState()
 
@@ -153,6 +155,7 @@ fun HanonApp(viewModel: MainViewModel) {
                     onDownloadAsrModel = { viewModel.downloadAsrModel(it) },
                     onDeleteAsrModel = { viewModel.deleteAsrModel(it) },
                     onStartBatchTranscription = { viewModel.startBatchTranscription(null) },
+                    onClearAndBatchRetranscribe = { viewModel.clearAndBatchRetranscribe() },
                     onCancelBatchTranscription = { viewModel.cancelBatchTranscription() },
                     onClearTranscriptsClick = { viewModel.clearAllTranscripts() },
                     onDownloadAccentPackClick = { viewModel.downloadAccentPack() },
@@ -221,11 +224,14 @@ fun HanonApp(viewModel: MainViewModel) {
                         progressMap = progressMap,
                         allPins = allPins,
                         textDisplayMode = textDisplayMode,
+                        showOriginalJa = showOriginalJa,
                         activeOriginalScript = activeOriginalScript,
                         transcriptSegments = currentTranscriptSegments,
+                        currentTrackCoverage = currentTrackCoverage,
                         transcriptionState = trackTranscriptionState,
                         asrModelState = asrModelState,
                         onSelectTextDisplayMode = { viewModel.setTextDisplayMode(it) },
+                        onSetShowOriginalJa = { viewModel.setShowOriginalJa(it) },
                         onDownloadAsrModelClick = { viewModel.downloadAsrModel() },
                         onRetranscribeClick = { viewModel.retranscribeCurrentTrack() },
                         onUpdateSegmentText = { id, txt -> viewModel.updateTranscriptSegmentText(id, txt) },

@@ -14,19 +14,19 @@
         "LINKING_REDUCTION"
       ],
       "model": "Small boats cross the bay every hour.",
-      "model_ja": "小さな船が毎時その湾を渡ります。",
+      "model_ja": "小さな船が1時間ごとにその湾を渡ります。",
       "items": [
         {
           "cue": "Identify the core subject and verb.",
           "cue_ja": "主語（S）と動詞（V）を言ってください。",
           "answer": "Small boats cross.",
-          "answer_ja": "小さな船が（S）渡る（V）。"
+          "answer_ja": "小さな船が（S）渡ります（V）。"
         },
         {
           "cue": "Add the object after the verb.",
           "cue_ja": "動詞の後ろに目的語（O）を足してください。",
           "answer": "Small boats cross the bay.",
-          "answer_ja": "小さな船がその湾を渡る。"
+          "answer_ja": "小さな船がその湾を渡ります。"
         },
         {
           "cue": "Add the time modifier at the end.",
@@ -50,13 +50,13 @@
       "items": [
         {
           "cue": "Link pick-it-up as one smooth beat.",
-          "cue_ja": "pick it up を切らずに1つの塊で繋げて言ってください。",
+          "cue_ja": "pick it up を区切らず1つのリズムでつなげて言いましょう。",
           "answer": "Pick it up.",
           "answer_ja": "それを拾って（ピキラップ）。"
         },
         {
           "cue": "Reduce and and of as weak forms.",
-          "cue_ja": "機能語（and / a）を弱く短く添えて言ってください。",
+          "cue_ja": "機能語（and / of / a）を弱く短く発音しましょう。",
           "answer": "A cup of tea and a slice of toast.",
           "answer_ja": "一杯のお茶と一枚のトースト。"
         },
@@ -79,25 +79,25 @@
         "PRESENT_PAST"
       ],
       "model": "The local ferry leaves at seven every morning.",
-      "model_ja": "その地域のフェリーは毎朝7時に出発します。",
+      "model_ja": "地元のフェリーは毎朝7時に出ます。",
       "items": [
         {
           "cue": "Say it with the early train.",
           "cue_ja": "the early train を使って言ってください。",
           "answer": "The early train leaves at seven every morning.",
-          "answer_ja": "その始発列車は毎朝7時に出発します。"
+          "answer_ja": "早朝の列車は毎朝7時に出ます。"
         },
         {
           "cue": "Say it with arrives.",
           "cue_ja": "arrives を使って言ってください。",
           "answer": "The early train arrives at seven every morning.",
-          "answer_ja": "その始発列車は毎朝7時に到着します。"
+          "answer_ja": "早朝の列車は毎朝7時に着きます。"
         },
         {
           "cue": "Say it as a question.",
           "cue_ja": "疑問文にしてください。",
           "answer": "Does the early train arrive at seven every morning?",
-          "answer_ja": "その始発列車は毎朝7時に到着しますか？"
+          "answer_ja": "早朝の列車は毎朝7時に着きますか？"
         }
       ]
     },
@@ -145,25 +145,25 @@
         "PRESENT_PAST"
       ],
       "model": "The harbor café was quiet after lunch.",
-      "model_ja": "港のカフェは昼食後、静かでした。",
+      "model_ja": "港のカフェは昼食のあと静かでした。",
       "items": [
         {
           "cue": "Say it with crowded.",
           "cue_ja": "crowded を使って言ってください。",
           "answer": "The harbor café was crowded after lunch.",
-          "answer_ja": "港のカフェは昼食後、混んでいました。"
+          "answer_ja": "港のカフェは昼食のあと混んでいました。"
         },
         {
           "cue": "Say it with the small bookstores.",
           "cue_ja": "the small bookstores を使って言ってください。",
           "answer": "The small bookstores were crowded after lunch.",
-          "answer_ja": "その小さな書店は昼食後、混んでいました。"
+          "answer_ja": "その小さな書店は昼食のあと混んでいました。"
         },
         {
           "cue": "Make it a question.",
           "cue_ja": "疑問文にしてください。",
           "answer": "Were the small bookstores crowded after lunch?",
-          "answer_ja": "その小さな書店は昼食後、混んでいましたか？"
+          "answer_ja": "その小さな書店は昼食のあと混んでいましたか？"
         }
       ]
     },
@@ -178,25 +178,25 @@
         "PRESENT_PAST"
       ],
       "model": "Your new plan sounds very realistic.",
-      "model_ja": "あなたの新しい計画はとても現実的に聞こえます。",
+      "model_ja": "あなたの新しい計画はとても現実味がありますね。",
       "items": [
         {
           "cue": "Say it in the past tense.",
           "cue_ja": "過去形にしてください。",
           "answer": "Your new plan sounded very realistic.",
-          "answer_ja": "あなたの新しい計画はとても現実的に聞こえました。"
+          "answer_ja": "あなたの新しい計画はとても現実味がありました。"
         },
         {
           "cue": "Say it with practical.",
           "cue_ja": "practical を使って言ってください。",
           "answer": "Your new plan sounded very practical.",
-          "answer_ja": "あなたの新しい計画はとても実用的に聞こえました。"
+          "answer_ja": "あなたの新しい計画はとても実用的だと思いました。"
         },
         {
           "cue": "Make it negative in the past.",
           "cue_ja": "過去の否定文にしてください。",
           "answer": "Your new plan didn't sound very practical.",
-          "answer_ja": "あなたの新しい計画はあまり実用的に聞こえませんでした。"
+          "answer_ja": "あなたの新しい計画はあまり実用的ではないように聞こえました。"
         }
       ]
     },
@@ -211,25 +211,25 @@
         "PROGRESSIVE"
       ],
       "model": "Our designer is revising the menu layout right now.",
-      "model_ja": "私たちのデザイナーは今、メニューのレイアウトを修正中です。",
+      "model_ja": "私たちのデザイナーは今、メニューのレイアウトを直しています。",
       "items": [
         {
           "cue": "Say it with checking.",
           "cue_ja": "checking を使って言ってください。",
           "answer": "Our designer is checking the menu layout right now.",
-          "answer_ja": "私たちのデザイナーは今、メニューのレイアウトを確認中です。"
+          "answer_ja": "私たちのデザイナーは今、メニューのレイアウトを確認しています。"
         },
         {
           "cue": "Say it with the editors.",
           "cue_ja": "the editors を使って言ってください。",
           "answer": "The editors are checking the menu layout right now.",
-          "answer_ja": "編集者たちは今、メニューのレイアウトを確認中です。"
+          "answer_ja": "編集者たちは今、メニューのレイアウトを確認しています。"
         },
         {
           "cue": "Make it a question.",
           "cue_ja": "疑問文にしてください。",
           "answer": "Are the editors checking the menu layout right now?",
-          "answer_ja": "編集者たちは今、メニューのレイアウトを確認中ですか？"
+          "answer_ja": "編集者たちは今、メニューのレイアウトを確認していますか？"
         }
       ]
     },
@@ -328,7 +328,7 @@
           "cue": "Turn it into a polite request.",
           "cue_ja": "丁寧な依頼文にしてください。",
           "answer": "Could Nora lend me her travel adapter?",
-          "answer_ja": "ノラに旅行用変換プラグを借りられますか？"
+          "answer_ja": "ノラに旅行用変換プラグを貸してもらえますか？"
         }
       ]
     },
@@ -342,13 +342,13 @@
         "CLAUSE_VALENCY"
       ],
       "model": "Please keep the meeting notes brief.",
-      "model_ja": "会議のメモは簡潔に保ってください。",
+      "model_ja": "会議のメモは手短にまとめておいてください。",
       "items": [
         {
           "cue": "Say it with the hallway clear.",
           "cue_ja": "the hallway clear を使って言ってください。",
           "answer": "Please keep the hallway clear.",
-          "answer_ja": "廊下は物を置かず空けておいてください。"
+          "answer_ja": "廊下には物を置かず、空けておいてください。"
         },
         {
           "cue": "Say it with the windows open.",
@@ -374,25 +374,25 @@
         "CLAUSE_VALENCY"
       ],
       "model": "Clear signage makes the station easy to navigate.",
-      "model_ja": "分かりやすい案内表示は駅を歩きやすくします。",
+      "model_ja": "分かりやすい案内表示のおかげで、駅の中が歩きやすくなります。",
       "items": [
         {
           "cue": "Say it with safer.",
           "cue_ja": "safer を使って言ってください。",
           "answer": "Clear signage makes the station safer to navigate.",
-          "answer_ja": "分かりやすい案内表示は駅をより安全に歩けるようにします。"
+          "answer_ja": "分かりやすい案内表示のおかげで、駅の中をより安全に歩けます。"
         },
         {
           "cue": "Say it with the trail.",
           "cue_ja": "the trail を使って言ってください。",
           "answer": "Clear signage makes the trail safer to navigate.",
-          "answer_ja": "分かりやすい案内表示はその登山道をより安全に歩けるようにします。"
+          "answer_ja": "分かりやすい案内表示のおかげで、その登山道をより安全に歩けます。"
         },
         {
           "cue": "Say it in the past tense.",
           "cue_ja": "過去形にしてください。",
           "answer": "Clear signage made the trail safer to navigate.",
-          "answer_ja": "分かりやすい案内表示はその登山道をより安全に歩けるようにしました。"
+          "answer_ja": "分かりやすい案内表示のおかげで、その登山道がより安全に歩けるようになりました。"
         }
       ]
     },
@@ -407,25 +407,25 @@
         "AUX_INVERSION"
       ],
       "model": "Who manages the weekend workshop?",
-      "model_ja": "誰が週末ワークショップを管理していますか？",
+      "model_ja": "週末ワークショップは誰が運営していますか？",
       "items": [
         {
           "cue": "Say it with coordinates.",
           "cue_ja": "coordinates を使って言ってください。",
           "answer": "Who coordinates the weekend workshop?",
-          "answer_ja": "誰が週末ワークショップを取りまとめていますか？"
+          "answer_ja": "週末ワークショップは誰が取りまとめていますか？"
         },
         {
           "cue": "Say it in the past tense.",
           "cue_ja": "過去形にしてください。",
           "answer": "Who coordinated the weekend workshop?",
-          "answer_ja": "誰が週末ワークショップを取りまとめましたか？"
+          "answer_ja": "週末ワークショップは誰が取りまとめましたか？"
         },
         {
           "cue": "Say it with the photography club.",
           "cue_ja": "the photography club を使って言ってください。",
           "answer": "Who coordinated the photography club?",
-          "answer_ja": "誰が写真部を取りまとめましたか？"
+          "answer_ja": "写真部は誰が取りまとめましたか？"
         }
       ]
     },
@@ -440,25 +440,25 @@
         "AUX_INVERSION"
       ],
       "model": "What did you pack for the coast trip?",
-      "model_ja": "海岸旅行のために何を荷造りしましたか？",
+      "model_ja": "海辺の旅行に何を持っていく準備をしましたか？",
       "items": [
         {
           "cue": "Say it with bring.",
           "cue_ja": "bring を使って言ってください。",
           "answer": "What did you bring for the coast trip?",
-          "answer_ja": "海岸旅行のために何を持ってきましたか？"
+          "answer_ja": "海辺の旅行に何を持ってきましたか？"
         },
         {
           "cue": "Say it with they.",
           "cue_ja": "they を使って言ってください。",
           "answer": "What did they bring for the coast trip?",
-          "answer_ja": "彼らは海岸旅行のために何を持ってきましたか？"
+          "answer_ja": "彼らは海辺の旅行に何を持ってきましたか？"
         },
         {
           "cue": "Change to future with will.",
           "cue_ja": "will で未来形にしてください。",
           "answer": "What will they bring for the coast trip?",
-          "answer_ja": "彼らは海岸旅行のために何を持っていくでしょうか？"
+          "answer_ja": "彼らは海辺の旅行に何を持っていく予定ですか？"
         }
       ]
     },
@@ -539,7 +539,7 @@
         "CLAUSE_VALENCY"
       ],
       "model": "These pastries are baked fresh every morning.",
-      "model_ja": "これらのペストリーは毎朝焼きたてです。",
+      "model_ja": "この焼き菓子は毎朝焼きたてです。",
       "items": [
         {
           "cue": "Say it with the bread.",
@@ -551,13 +551,13 @@
           "cue": "Say it with delivered.",
           "cue_ja": "delivered を使って言ってください。",
           "answer": "The bread is delivered fresh every morning.",
-          "answer_ja": "そのパンは毎朝新鮮なまま配達されます。"
+          "answer_ja": "そのパンは毎朝焼きたてのまま届きます。"
         },
         {
           "cue": "Make it negative.",
           "cue_ja": "否定文にしてください。",
           "answer": "The bread isn't delivered fresh every morning.",
-          "answer_ja": "そのパンは毎朝新鮮なまま配達されるわけではありません。"
+          "answer_ja": "そのパンは毎朝焼きたてのまま届くわけではありません。"
         }
       ]
     },
@@ -572,25 +572,25 @@
         "CLAUSE_VALENCY"
       ],
       "model": "The wooden bridge was repaired by local carpenters.",
-      "model_ja": "その木の橋は地元の職人たちによって修理されました。",
+      "model_ja": "その木の橋は地元の職人たちが修理しました。",
       "items": [
         {
           "cue": "Say it with the stone steps.",
           "cue_ja": "the stone steps を使って言ってください。",
           "answer": "The stone steps were repaired by local carpenters.",
-          "answer_ja": "その石段は地元の職人たちによって修理されました。"
+          "answer_ja": "その石段は地元の職人たちが修理しました。"
         },
         {
           "cue": "Say it with rebuilt.",
           "cue_ja": "rebuilt を使って言ってください。",
           "answer": "The stone steps were rebuilt by local carpenters.",
-          "answer_ja": "その石段は地元の職人たちによって作り直されました。"
+          "answer_ja": "その石段は地元の職人たちが作り直しました。"
         },
         {
           "cue": "Say it with volunteers.",
           "cue_ja": "volunteers を使って言ってください。",
           "answer": "The stone steps were rebuilt by volunteers.",
-          "answer_ja": "その石段はボランティアたちによって作り直されました。"
+          "answer_ja": "その石段はボランティアたちが作り直しました。"
         }
       ]
     },
@@ -624,7 +624,7 @@
           "cue": "Say it with the museum shops.",
           "cue_ja": "the museum shops を使って言ってください。",
           "answer": "Were the museum shops closed on Tuesdays?",
-          "answer_ja": "博物館の売店は火曜日に閉店していましたか？"
+          "answer_ja": "博物館のショップも火曜日はお休みでしたか？"
         }
       ]
     },
@@ -691,7 +691,7 @@
           "cue": "Ask how long.",
           "cue_ja": "How long で尋ねてください。",
           "answer": "How long has Elena worked near the river?",
-          "answer_ja": "エレナはどのくらい川の近くで働いていますか？"
+          "answer_ja": "エレナはどのくらいの間、川の近くで働いていますか？"
         }
       ]
     },
@@ -706,13 +706,13 @@
         "PROGRESSIVE"
       ],
       "model": "They have been rehearsing the chorus all afternoon.",
-      "model_ja": "彼らは午後ずっとコーラスをリハーサルしています。",
+      "model_ja": "彼らは午後ずっと合唱の練習をしています。",
       "items": [
         {
           "cue": "Say it with she.",
           "cue_ja": "she を使って言ってください。",
           "answer": "She has been rehearsing the chorus all afternoon.",
-          "answer_ja": "彼女は午後ずっとコーラスをリハーサルしています。"
+          "answer_ja": "彼女は午後ずっと合唱の練習をしています。"
         },
         {
           "cue": "Say it with practicing the violin.",
@@ -739,25 +739,25 @@
         "PRESENT_PAST"
       ],
       "model": "We have already booked the studio room.",
-      "model_ja": "私たちはすでにスタジオの部屋を予約しました。",
+      "model_ja": "私たちはもうスタジオを予約済みです。",
       "items": [
         {
           "cue": "Make it a question with yet.",
           "cue_ja": "yet で疑問文にしてください。",
           "answer": "Have you booked the studio room yet?",
-          "answer_ja": "もうスタジオの部屋を予約しましたか？"
+          "answer_ja": "もうスタジオを予約しましたか？"
         },
         {
           "cue": "Make it negative with yet.",
           "cue_ja": "yet で否定文にしてください。",
           "answer": "We haven't booked the studio room yet.",
-          "answer_ja": "私たちはまだスタジオの部屋を予約していません。"
+          "answer_ja": "私たちはまだスタジオを予約していません。"
         },
         {
           "cue": "Say it with he.",
           "cue_ja": "he を使って言ってください。",
           "answer": "He hasn't booked the studio room yet.",
-          "answer_ja": "彼はまだスタジオの部屋を予約していません。"
+          "answer_ja": "彼はまだスタジオを予約していません。"
         }
       ]
     },
@@ -778,7 +778,7 @@
           "cue": "Say it with tried.",
           "cue_ja": "tried を使って言ってください。",
           "answer": "Have you ever tried street noodles in Sydney?",
-          "answer_ja": "シドニーで屋台の麺を食べたことがありますか？"
+          "answer_ja": "シドニーで屋台の麺料理を食べたことがありますか？"
         },
         {
           "cue": "Say it with attended a concert.",
@@ -817,7 +817,7 @@
           "cue": "Turn it into a gentle reminder with please.",
           "cue_ja": "please を付けて丁寧な注意にしてください。",
           "answer": "Please don't leave your passport on the counter.",
-          "answer_ja": "どうかカウンターにパスポートを置き忘れないでください。"
+          "answer_ja": "カウンターにパスポートを置き忘れないでくださいね。"
         },
         {
           "cue": "Ask negatively if he forgot it.",
@@ -871,25 +871,25 @@
         "CLAUSE_VALENCY"
       ],
       "model": "Owen plans to remodel his home office.",
-      "model_ja": "オーウェンは自宅のオフィスを改装する予定です。",
+      "model_ja": "オーウェンは自宅の仕事部屋を改装する予定です。",
       "items": [
         {
           "cue": "Say it with hopes.",
           "cue_ja": "hopes を使って言ってください。",
           "answer": "Owen hopes to remodel his home office.",
-          "answer_ja": "オーウェンは自宅のオフィスを改装したいと望んでいます。"
+          "answer_ja": "オーウェンは自宅の仕事部屋を改装したいと思っています。"
         },
         {
           "cue": "Say it with paint the balcony.",
           "cue_ja": "paint the balcony を使って言ってください。",
           "answer": "Owen hopes to paint the balcony.",
-          "answer_ja": "オーウェンはバルコニーを塗りたいと望んでいます。"
+          "answer_ja": "オーウェンはバルコニーを塗り替えたいと思っています。"
         },
         {
           "cue": "Make it negative.",
           "cue_ja": "否定文にしてください。",
           "answer": "Owen doesn't hope to paint the balcony.",
-          "answer_ja": "オーウェンはバルコニーを塗りたいとは思っていません。"
+          "answer_ja": "オーウェンはバルコニーを塗り替えたいとは思っていません。"
         }
       ]
     },
@@ -904,25 +904,25 @@
         "CLAUSE_VALENCY"
       ],
       "model": "It is helpful to outline your slides early.",
-      "model_ja": "スライドの構成を早めにまとめるのは役立ちます。",
+      "model_ja": "スライドの構成を早めにまとめておくと助かります。",
       "items": [
         {
           "cue": "Say it with essential.",
           "cue_ja": "essential を使って言ってください。",
           "answer": "It is essential to outline your slides early.",
-          "answer_ja": "スライドの構成を早めにまとめることは必須です。"
+          "answer_ja": "スライドの構成を早めにまとめておくことは必須です。"
         },
         {
           "cue": "Say it with test the microphone.",
           "cue_ja": "test the microphone を使って言ってください。",
           "answer": "It is essential to test the microphone early.",
-          "answer_ja": "早めにマイクをテストすることは必須です。"
+          "answer_ja": "早めにマイクをテストしておくことは必須です。"
         },
         {
           "cue": "Make it a question.",
           "cue_ja": "疑問文にしてください。",
           "answer": "Is it essential to test the microphone early?",
-          "answer_ja": "早めにマイクをテストすることは必須ですか？"
+          "answer_ja": "早めにマイクをテストしておくことは必須ですか？"
         }
       ]
     },
@@ -937,7 +937,7 @@
         "INF_NOMINAL"
       ],
       "model": "Hannah enjoys sketching coastal cliffs.",
-      "model_ja": "ハンナは海岸の崖をスケッチするのを楽しんでいます。",
+      "model_ja": "ハンナは海沿いの崖をスケッチするのが好きです。",
       "items": [
         {
           "cue": "Say it with avoids.",
@@ -953,9 +953,9 @@
         },
         {
           "cue": "Ask if she enjoys gardening.",
-          "cue_ja": "彼女がガーデニングを楽しむか尋ねてください。",
+          "cue_ja": "彼女がガーデニングが好きか尋ねてください。",
           "answer": "Does Hannah enjoy gardening?",
-          "answer_ja": "ハンナはガーデニングを楽しみますか？"
+          "answer_ja": "ハンナはガーデニングが好きですか？"
         }
       ]
     },
@@ -1002,25 +1002,25 @@
         "INF_ADJECTIVAL"
       ],
       "model": "I have three emails to answer before noon.",
-      "model_ja": "正午までに返信すべきメールが3通あります。",
+      "model_ja": "正午までに返信するメールが3通あります。",
       "items": [
         {
           "cue": "Say it with reports to review.",
           "cue_ja": "reports to review を使って言ってください。",
           "answer": "I have three reports to review before noon.",
-          "answer_ja": "正午までに確認すべき報告書が3部あります。"
+          "answer_ja": "正午までに確認する報告書が3部あります。"
         },
         {
           "cue": "Say it with a parcel to collect.",
           "cue_ja": "a parcel to collect を使って言ってください。",
           "answer": "I have a parcel to collect before noon.",
-          "answer_ja": "正午までに受け取るべき荷物が1つあります。"
+          "answer_ja": "正午までに受け取る荷物が1つあります。"
         },
         {
           "cue": "Make it negative.",
           "cue_ja": "否定文にしてください。",
           "answer": "I don't have a parcel to collect before noon.",
-          "answer_ja": "正午までに受け取るべき荷物はありません。"
+          "answer_ja": "正午までに受け取る荷物はありません。"
         }
       ]
     },
@@ -1034,25 +1034,25 @@
         "INF_ADJECTIVAL"
       ],
       "model": "We finally found a quiet bench to sit on.",
-      "model_ja": "ようやく座れる静かなベンチを見つけました。",
+      "model_ja": "やっと座れる静かなベンチを見つけました。",
       "items": [
         {
           "cue": "Say it with a pen to write with.",
           "cue_ja": "a pen to write with を使って言ってください。",
           "answer": "We finally found a pen to write with.",
-          "answer_ja": "ようやく書くためのペンを見つけました。"
+          "answer_ja": "やっと書くためのペンを見つけました。"
         },
         {
           "cue": "Say it with a topic to talk about.",
           "cue_ja": "a topic to talk about を使って言ってください。",
           "answer": "We finally found a topic to talk about.",
-          "answer_ja": "ようやく話すための話題を見つけました。"
+          "answer_ja": "やっと話せる話題が見つかりました。"
         },
         {
           "cue": "Make it a question with do you have.",
           "cue_ja": "do you have で疑問文にしてください。",
           "answer": "Do you have a topic to talk about?",
-          "answer_ja": "何か話すための話題はありますか？"
+          "answer_ja": "何か話せる話題はありますか？"
         }
       ]
     },
@@ -1098,13 +1098,13 @@
         "INF_ADVERBIAL"
       ],
       "model": "I'm relieved to hear you arrived safely.",
-      "model_ja": "無事到着したと聞いて安心しました。",
+      "model_ja": "無事着いたと聞いてほっとしました。",
       "items": [
         {
           "cue": "Say it with delighted.",
           "cue_ja": "delighted を使って言ってください。",
           "answer": "I'm delighted to hear you arrived safely.",
-          "answer_ja": "無事到着したと聞いて大変うれしいです。"
+          "answer_ja": "無事着いたと聞いてとてもうれしいです。"
         },
         {
           "cue": "Say it with surprised to see the snow.",
@@ -1130,25 +1130,25 @@
         "PARTICIPLE_MOD"
       ],
       "model": "The courier holding a blue box is waiting outside.",
-      "model_ja": "青い箱を持っている配達員が外で待っています。",
+      "model_ja": "青い箱を抱えた配達員が外で待っています。",
       "items": [
         {
           "cue": "Say it with carrying two folders.",
           "cue_ja": "carrying two folders を使って言ってください。",
           "answer": "The courier carrying two folders is waiting outside.",
-          "answer_ja": "フォルダを2つ運んでいる配達員が外で待っています。"
+          "answer_ja": "フォルダを2つ抱えた配達員が外で待っています。"
         },
         {
           "cue": "Say it with wearing a yellow jacket.",
           "cue_ja": "wearing a yellow jacket を使って言ってください。",
           "answer": "The courier wearing a yellow jacket is waiting outside.",
-          "answer_ja": "黄色いジャケットを着ている配達員が外で待っています。"
+          "answer_ja": "黄色いジャケットを着た配達員が外で待っています。"
         },
         {
           "cue": "Say it with the volunteers.",
           "cue_ja": "the volunteers を使って言ってください。",
           "answer": "The volunteers wearing yellow jackets are waiting outside.",
-          "answer_ja": "黄色いジャケットを着ているボランティアたちが外で待っています。"
+          "answer_ja": "黄色いジャケットを着たボランティアたちが外で待っています。"
         }
       ]
     },
@@ -1194,13 +1194,13 @@
         "PARTICIPLE_CLAUSE"
       ],
       "model": "Checking the timetable, Tara hurried to platform four.",
-      "model_ja": "時刻表を確認して、タラは4番ホームへ急ぎました。",
+      "model_ja": "時刻表を見ながら、タラは4番ホームへ急ぎました。",
       "items": [
         {
           "cue": "Say it with grabbing her umbrella.",
           "cue_ja": "grabbing her umbrella を使って言ってください。",
           "answer": "Grabbing her umbrella, Tara hurried to platform four.",
-          "answer_ja": "傘をつかんで、タラは4番ホームへ急ぎました。"
+          "answer_ja": "傘を手に取り、タラは4番ホームへ急ぎました。"
         },
         {
           "cue": "Say it with hearing the announcement.",
@@ -1212,7 +1212,7 @@
           "cue": "Say it with feeling tired, he went to bed early.",
           "cue_ja": "feeling tired, he went to bed early を使って言ってください。",
           "answer": "Feeling tired, he went to bed early.",
-          "answer_ja": "疲れたので、彼は早めに寝ました。"
+          "answer_ja": "疲れていたので、彼は早めに休みました。"
         }
       ]
     },
@@ -1226,25 +1226,25 @@
         "PARTICIPLE_CLAUSE"
       ],
       "model": "Surprised by the sudden gust, they folded the tent.",
-      "model_ja": "突然の突風に驚いて、彼らはテントをたたみました。",
+      "model_ja": "急な突風に驚いて、彼らはテントをたたみました。",
       "items": [
         {
           "cue": "Say it with built in nineteen twenty.",
           "cue_ja": "built in nineteen twenty を使って言ってください。",
           "answer": "Built in nineteen twenty, the hall remains sturdy.",
-          "answer_ja": "1920年に建てられて、そのホールは今も頑丈です。"
+          "answer_ja": "1920年に建てられたそのホールは、今も頑丈です。"
         },
         {
           "cue": "Say it with located near the park.",
           "cue_ja": "located near the park を使って言ってください。",
           "answer": "Located near the park, the café attracts runners.",
-          "answer_ja": "公園の近くにあるため、そのカフェはランナーを惹きつけます。"
+          "answer_ja": "公園の近くにあるので、そのカフェにはランナーがよく立ち寄ります。"
         },
         {
           "cue": "Say it with seen from the hilltop.",
           "cue_ja": "seen from the hilltop を使って言ってください。",
           "answer": "Seen from the hilltop, the bay looks calm.",
-          "answer_ja": "丘の上から見ると、その湾は穏やかに見えます。"
+          "answer_ja": "丘の上から眺めると、その湾は穏やかに見えます。"
         }
       ]
     },
@@ -1259,25 +1259,25 @@
         "PERFECT_RESULT_EXP"
       ],
       "model": "Tom sat by the window, listening to rain.",
-      "model_ja": "トムは窓辺に座り、雨音を聞いていました。",
+      "model_ja": "トムは窓辺に座って雨音に耳を傾けていました。",
       "items": [
         {
           "cue": "Say it with sipping herbal tea.",
           "cue_ja": "sipping herbal tea を使って言ってください。",
           "answer": "Tom sat by the window, sipping herbal tea.",
-          "answer_ja": "トムは窓辺に座り、ハーブティーをすすっていました。"
+          "answer_ja": "トムは窓辺に座ってハーブティーをゆっくり味わっていました。"
         },
         {
           "cue": "Say it with sketching the skyline.",
           "cue_ja": "sketching the skyline を使って言ってください。",
           "answer": "Tom sat by the window, sketching the skyline.",
-          "answer_ja": "トムは窓辺に座り、街並みをスケッチしていました。"
+          "answer_ja": "トムは窓辺に座って街並みをスケッチしていました。"
         },
         {
           "cue": "Say it with the lights went out, leaving the room dark.",
           "cue_ja": "the lights went out, leaving the room dark を使って言ってください。",
           "answer": "The lights went out, leaving the room dark.",
-          "answer_ja": "明かりが消えて、部屋が暗くなりました。"
+          "answer_ja": "明かりが消え、部屋が暗くなりました。"
         }
       ]
     },
@@ -1292,25 +1292,25 @@
         "PERFECT_RESULT_EXP"
       ],
       "model": "Having packed his bag, Sam double-checked the stove.",
-      "model_ja": "バッグを詰め終えて、サムはコンロを再確認しました。",
+      "model_ja": "荷造りを終えて、サムはコンロの火をもう一度確認しました。",
       "items": [
         {
           "cue": "Say it with finished the draft.",
           "cue_ja": "finished the draft を使って言ってください。",
           "answer": "Having finished the draft, Sam shared the link.",
-          "answer_ja": "下書きを終えて、サムはリンクを共有しました。"
+          "answer_ja": "下書きを書き終えて、サムはリンクを共有しました。"
         },
         {
           "cue": "Say it with missed the express train.",
           "cue_ja": "missed the express train を使って言ってください。",
           "answer": "Having missed the express train, Sam took the bus.",
-          "answer_ja": "急行列車に乗り遅れて、サムはバスに乗りました。"
+          "answer_ja": "急行に乗り遅れてしまったので、サムはバスに乗りました。"
         },
         {
           "cue": "Say it with saved enough money.",
           "cue_ja": "saved enough money を使って言ってください。",
           "answer": "Having saved enough money, Sam bought a bicycle.",
-          "answer_ja": "十分なお金を貯めて、サムは自転車を買いました。"
+          "answer_ja": "十分なお金が貯まったので、サムは自転車を買いました。"
         }
       ]
     }

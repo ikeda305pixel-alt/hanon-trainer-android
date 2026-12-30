@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.hanontrainer.app.MainActivity
+import com.hanontrainer.app.data.prefs.ResumePreferences
+import com.hanontrainer.app.data.prefs.TranscriptCoverageMeta
 import com.hanontrainer.app.data.repository.HanonRepository
 import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.SpeedMode
@@ -38,8 +40,8 @@ data class BatchTranscriptionState(
 )
 
 /**
- * 未解析の公式MP3トラックをまとめてバックグラウンド文字起こしする ForegroundService。
- * 進捗通知＋キャンセルボタン付き。
+ * 未解析（または v2 完了メタ欠落）の公式MP3トラックをまとめてバックグラウンド文字起こしする ForegroundService。
+ * forceAll=true の場合は全トラックを選択モデルで再解析する。
  */
 class BatchTranscriptionService : Service() {
 
@@ -59,7 +61,9 @@ class BatchTranscriptionService : Service() {
 
         val unitFilter = intent?.getIntExtra(EXTRA_UNIT_FILTER, -1)?.takeIf { it >= 0 }
         val modelId = intent?.getStringExtra(EXTRA_MODEL_ID) ?: AsrModelSpec.WHISPER_TINY_EN.id
+        val forceAll = intent?.getBooleanExtra(EXTRA_FORCE_ALL, false) ?: false
         val spec = AsrModelSpec.fromId(modelId)
+        val expectedSuffix = "@${SherpaOnnxTranscriber.PIPELINE_VERSION}"
 
         createNotificationChannel()
         val initialNotif = buildNotification("公式MP3の事前解析を準備中…", 0, 0)
@@ -81,24 +85,34 @@ class BatchTranscriptionService : Service() {
                     return@launch
                 }
 
+                if (forceAll && unitFilter == null) {
+                    repository.clearAllTranscripts()
+                }
+
                 val allMappings = repository.getAllAudioMappings()
-                val alreadyDone = repository.getTranscribedTrackKeys()
+                val coverageMap = repository.getAllTranscriptCoverage()
+                val alreadyDoneV2 = repository.getTranscribedTrackKeys()
                     .map { it.drillId to it.speedMode }
+                    .filter { (dId, sModeStr) ->
+                        val sMode = runCatching { SpeedMode.valueOf(sModeStr) }.getOrNull() ?: return@filter false
+                        val meta = coverageMap[ResumePreferences.coverageKey(dId, sMode)]
+                        meta != null && meta.modelTag.endsWith(expectedSuffix)
+                    }
                     .toSet()
 
                 val targets = allMappings.filter { mapping ->
                     val drill = HanonCatalog.getDrill(mapping.drillId) ?: return@filter false
                     val unitMatch = unitFilter == null || drill.unitNumber == unitFilter
-                    unitMatch && (mapping.drillId to mapping.speedMode) !in alreadyDone
+                    unitMatch && (forceAll || (mapping.drillId to mapping.speedMode) !in alreadyDoneV2)
                 }.sortedBy { it.drillId }
 
                 if (targets.isEmpty()) {
                     _state.value = BatchTranscriptionState(
                         isRunning = false,
                         finishedMessage = if (unitFilter != null) {
-                            "Unit $unitFilter はすべて解析済みです"
+                            "Unit $unitFilter はすべて最新解析済みです"
                         } else {
-                            "取り込み済みトラックはすべて解析済みです"
+                            "取り込み済みトラックはすべて最新解析済みです"
                         },
                     )
                     return@launch
@@ -130,7 +144,7 @@ class BatchTranscriptionService : Service() {
                     )
 
                     repository.deleteTranscriptForTrack(mapping.drillId, speedMode)
-                    repository.transcribeAndCacheTrack(mapping, spec) { segIdx, startMs, endMs, text, _ ->
+                    val summary = repository.transcribeAndCacheTrack(mapping, spec) { segIdx, startMs, endMs, text, _ ->
                         repository.insertTranscriptSegment(
                             drillId = mapping.drillId,
                             speedMode = speedMode,
@@ -141,6 +155,16 @@ class BatchTranscriptionService : Service() {
                             modelId = spec.id,
                         )
                     }
+                    repository.saveTranscriptCoverage(
+                        drillId = mapping.drillId,
+                        speedMode = speedMode,
+                        meta = TranscriptCoverageMeta(
+                            modelTag = "${spec.id}$expectedSuffix",
+                            decodedDurationMs = summary.decodedDurationMs,
+                            expectedDurationMs = summary.expectedDurationMs,
+                            savedSegments = summary.savedSegments,
+                        ),
+                    )
 
                     _state.update { it.copy(completedTracks = idx + 1) }
                 }
@@ -150,7 +174,7 @@ class BatchTranscriptionService : Service() {
                     completedTracks = targets.size,
                     totalTracks = targets.size,
                     unitFilter = unitFilter,
-                    finishedMessage = "事前解析が完了しました（${targets.size} トラック）",
+                    finishedMessage = "解析が完了しました（${targets.size} トラック・${spec.shortLabel}）",
                 )
             } catch (_: CancellationException) {
                 _state.update { it.copy(isRunning = false, finishedMessage = "一括解析をキャンセルしました") }
@@ -218,14 +242,16 @@ class BatchTranscriptionService : Service() {
         const val ACTION_CANCEL = "com.hanontrainer.app.action.BATCH_ASR_CANCEL"
         const val EXTRA_UNIT_FILTER = "unit_filter"
         const val EXTRA_MODEL_ID = "model_id"
+        const val EXTRA_FORCE_ALL = "force_all"
 
         private val _state = MutableStateFlow(BatchTranscriptionState())
         val state: StateFlow<BatchTranscriptionState> = _state.asStateFlow()
 
-        fun start(context: Context, modelId: String, unitFilter: Int? = null) {
+        fun start(context: Context, modelId: String, unitFilter: Int? = null, forceAll: Boolean = false) {
             val intent = Intent(context, BatchTranscriptionService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_MODEL_ID, modelId)
+                putExtra(EXTRA_FORCE_ALL, forceAll)
                 if (unitFilter != null) putExtra(EXTRA_UNIT_FILTER, unitFilter)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

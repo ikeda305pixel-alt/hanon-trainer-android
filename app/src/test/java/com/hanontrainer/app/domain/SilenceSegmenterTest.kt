@@ -48,10 +48,10 @@ class SilenceSegmenterTest {
         )
         val segments = SilenceSegmenter.segment(audio, sampleRate)
         assertEquals(2, segments.size)
-        assertTrue(segments[0].startMs in 400L..650L)
-        assertTrue(segments[0].endMs in 1_750L..2_000L)
-        assertTrue(segments[1].startMs in 2_500L..2_750L)
-        assertTrue(segments[1].endMs in 4_050L..4_300L)
+        assertTrue("start0=${segments[0].startMs}", segments[0].startMs in 250L..600L)
+        assertTrue("end0=${segments[0].endMs}", segments[0].endMs in 1_800L..2_150L)
+        assertTrue("start1=${segments[1].startMs}", segments[1].startMs in 2_350L..2_700L)
+        assertTrue("end1=${segments[1].endMs}", segments[1].endMs in 4_100L..4_450L)
         assertTrue(segments[0].endMs <= segments[1].startMs)
     }
 
@@ -61,13 +61,50 @@ class SilenceSegmenterTest {
         val segments = SilenceSegmenter.segment(
             samples = longSpeech,
             sampleRate = sampleRate,
-            maxSegmentMs = 22_000L,
+            maxSegmentMs = 24_000L,
         )
         assertTrue("Expected at least 3 chunks, got ${segments.size}", segments.size >= 3)
         for (seg in segments) {
             val durationMs = seg.endMs - seg.startMs
-            assertTrue("Segment exceeded max: ${durationMs}ms", durationMs <= 22_000L)
+            assertTrue("Segment exceeded max: ${durationMs}ms", durationMs <= 24_000L)
             assertTrue(seg.endSample > seg.startSample)
+        }
+    }
+
+    @Test
+    fun preservesShortCommandCueWithSafetyPadding() {
+        val audio = concat(
+            silence(1_000),
+            tone(180, amplitude = 0.2f), // e.g., short "No." / "He." / "Change."
+            silence(1_000),
+        )
+        val segments = SilenceSegmenter.segment(audio, sampleRate)
+        assertEquals(1, segments.size)
+        val seg = segments[0]
+        assertTrue("Start padding should be >= 250ms (startMs=${seg.startMs})", seg.startMs <= 750L)
+        assertTrue("End padding should be >= 250ms (endMs=${seg.endMs})", seg.endMs >= 1_430L)
+    }
+
+    @Test
+    fun coversFullLengthAudioIncludingQuietUtterance() {
+        val audio = concat(
+            silence(500),
+            tone(3_000, amplitude = 0.30f),   // 0.5s .. 3.5s
+            silence(2_000),
+            tone(2_000, amplitude = 0.025f),  // quiet passage 5.5s .. 7.5s
+            silence(2_500),
+            tone(28_000, amplitude = 0.28f),  // long block 10.0s .. 38.0s (must split <= 24s)
+            silence(2_000),
+            tone(1_500, amplitude = 0.22f),   // final utterance 40.0s .. 41.5s
+            silence(500),
+        )
+        val segments = SilenceSegmenter.segment(audio, sampleRate)
+        assertTrue("Expected >= 4 segments, got ${segments.size}", segments.size >= 4)
+        assertTrue("First speech missing", segments.any { it.startMs <= 600L && it.endMs >= 3_400L })
+        assertTrue("Quiet utterance dropped", segments.any { it.startMs <= 5_600L && it.endMs >= 7_400L })
+        assertTrue("Final utterance dropped", segments.any { it.startMs <= 40_100L && it.endMs >= 41_400L })
+        for (seg in segments) {
+            assertTrue("Segment exceeded 24s: ${seg.endMs - seg.startMs}ms", seg.endMs - seg.startMs <= 24_000L)
         }
     }
 }

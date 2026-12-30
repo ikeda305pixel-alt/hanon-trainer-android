@@ -5,26 +5,40 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import com.hanontrainer.app.domain.asr.AudioPcmUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.nio.ByteOrder
+
+data class DecodedAudio(
+    val samples: FloatArray,
+    val sampleRate: Int,
+    val decodedDurationMs: Long,
+    val expectedDurationMs: Long,
+)
 
 /**
  * MP3（ローカルファイル / SAF URI）を Android 標準 MediaExtractor + MediaCodec で
  * 16kHz モノラル Float PCM（[-1.0f, 1.0f]）へデコードするヘルパー。
+ * 出力バッファの全ドレイン・フォーマット変更ごとのチャンク単位リサンプリング・尺計測に対応。
  */
 object Mp3PcmDecoder {
 
     const val TARGET_SAMPLE_RATE = 16_000
+    private const val MAX_EOS_STALL_LOOPS = 300
 
     suspend fun decodeTo16kMonoFloat(
         context: Context,
         uriOrPath: String,
         isLocalFile: Boolean,
-    ): FloatArray = withContext(Dispatchers.IO) {
+    ): FloatArray = decodeWithMetadata(context, uriOrPath, isLocalFile).samples
+
+    suspend fun decodeWithMetadata(
+        context: Context,
+        uriOrPath: String,
+        isLocalFile: Boolean,
+    ): DecodedAudio = withContext(Dispatchers.IO) {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -50,6 +64,10 @@ object Mp3PcmDecoder {
 
             val mime = inputFormat.getString(MediaFormat.KEY_MIME)
                 ?: throw IllegalStateException("MIMEタイプが取得できません")
+            val expectedDurationMs = if (inputFormat.containsKey(MediaFormat.KEY_DURATION)) {
+                (inputFormat.getLong(MediaFormat.KEY_DURATION) / 1000L).coerceAtLeast(0L)
+            } else 0L
+
             var sampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channelCount = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
 
@@ -58,9 +76,10 @@ object Mp3PcmDecoder {
             codec.start()
 
             val bufferInfo = MediaCodec.BufferInfo()
-            val pcmBytes = ByteArrayOutputStream(1024 * 256)
+            val decodedChunks = mutableListOf<FloatArray>()
             var sawInputEOS = false
             var sawOutputEOS = false
+            var eosStallCount = 0
 
             while (!sawOutputEOS) {
                 currentCoroutineContext().ensureActive()
@@ -94,80 +113,75 @@ object Mp3PcmDecoder {
                     }
                 }
 
-                val outputIndex = codec.dequeueOutputBuffer(bufferInfo, 10_000L)
-                when {
-                    outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                        val outFmt = codec.outputFormat
-                        if (outFmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
-                            sampleRate = outFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                        }
-                        if (outFmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                            channelCount = outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                        }
-                    }
-                    outputIndex >= 0 -> {
-                        if (bufferInfo.size > 0) {
-                            val outBuf = codec.getOutputBuffer(outputIndex)
-                            if (outBuf != null) {
-                                val chunk = ByteArray(bufferInfo.size)
-                                outBuf.position(bufferInfo.offset)
-                                outBuf.limit(bufferInfo.offset + bufferInfo.size)
-                                outBuf.get(chunk)
-                                pcmBytes.write(chunk)
+                // 溜まっている出力バッファをすべてドレインする（途中打ち切り・取りこぼし防止）
+                while (!sawOutputEOS) {
+                    val timeoutUs = if (sawInputEOS) 10_000L else 0L
+                    val outputIndex = codec.dequeueOutputBuffer(bufferInfo, timeoutUs)
+                    when {
+                        outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                            val outFmt = codec.outputFormat
+                            if (outFmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                                sampleRate = outFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                            }
+                            if (outFmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
+                                channelCount = outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                             }
                         }
-                        codec.releaseOutputBuffer(outputIndex, false)
-                        if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                            sawOutputEOS = true
+                        outputIndex >= 0 -> {
+                            eosStallCount = 0
+                            if (bufferInfo.size > 0) {
+                                val outBuf = codec.getOutputBuffer(outputIndex)
+                                if (outBuf != null) {
+                                    val chunk = ByteArray(bufferInfo.size)
+                                    outBuf.position(bufferInfo.offset)
+                                    outBuf.limit(bufferInfo.offset + bufferInfo.size)
+                                    outBuf.get(chunk)
+                                    val mono = AudioPcmUtils.pcm16ToMonoFloat(
+                                        chunk,
+                                        channelCount.coerceAtLeast(1),
+                                    )
+                                    val resampled = if (sampleRate != TARGET_SAMPLE_RATE) {
+                                        AudioPcmUtils.resampleLinear(mono, sampleRate, TARGET_SAMPLE_RATE)
+                                    } else {
+                                        mono
+                                    }
+                                    if (resampled.isNotEmpty()) {
+                                        decodedChunks.add(resampled)
+                                    }
+                                }
+                            }
+                            codec.releaseOutputBuffer(outputIndex, false)
+                            if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                                sawOutputEOS = true
+                            }
                         }
+                        outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER -> {
+                            if (sawInputEOS) {
+                                eosStallCount += 1
+                            }
+                            break
+                        }
+                        else -> break
                     }
+                }
+
+                if (sawInputEOS && !sawOutputEOS && eosStallCount > MAX_EOS_STALL_LOOPS) {
+                    break
                 }
             }
 
-            val rawBytes = pcmBytes.toByteArray()
-            val mono = pcm16ToMonoFloat(rawBytes, channelCount.coerceAtLeast(1))
-            if (sampleRate != TARGET_SAMPLE_RATE) {
-                resampleLinear(mono, sampleRate, TARGET_SAMPLE_RATE)
-            } else {
-                mono
-            }
+            val samples = AudioPcmUtils.concatFloatArrays(decodedChunks)
+            val decodedDurationMs = (samples.size.toLong() * 1000L) / TARGET_SAMPLE_RATE
+            DecodedAudio(
+                samples = samples,
+                sampleRate = TARGET_SAMPLE_RATE,
+                decodedDurationMs = decodedDurationMs,
+                expectedDurationMs = expectedDurationMs,
+            )
         } finally {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
             runCatching { extractor.release() }
         }
-    }
-
-    private fun pcm16ToMonoFloat(bytes: ByteArray, channels: Int): FloatArray {
-        val totalShorts = bytes.size / 2
-        if (totalShorts == 0) return FloatArray(0)
-        val frames = totalShorts / channels
-        val out = FloatArray(frames)
-        val bb = java.nio.ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        for (i in 0 until frames) {
-            var sum = 0f
-            for (c in 0 until channels) {
-                val sample = bb.short
-                sum += sample / 32768f
-            }
-            out[i] = (sum / channels).coerceIn(-1f, 1f)
-        }
-        return out
-    }
-
-    private fun resampleLinear(input: FloatArray, srcRate: Int, dstRate: Int): FloatArray {
-        if (input.isEmpty() || srcRate <= 0 || dstRate <= 0 || srcRate == dstRate) return input
-        val ratio = srcRate.toDouble() / dstRate.toDouble()
-        val outLen = (input.size / ratio).toInt().coerceAtLeast(1)
-        val out = FloatArray(outLen)
-        val lastIdx = input.size - 1
-        for (i in 0 until outLen) {
-            val pos = i * ratio
-            val idx0 = pos.toInt().coerceIn(0, lastIdx)
-            val idx1 = (idx0 + 1).coerceAtMost(lastIdx)
-            val frac = (pos - idx0).toFloat()
-            out[i] = input[idx0] + (input[idx1] - input[idx0]) * frac
-        }
-        return out
     }
 }

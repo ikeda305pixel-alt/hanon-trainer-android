@@ -62,6 +62,7 @@ fun SettingsScreen(
     onDownloadAsrModel: (AsrModelSpec) -> Unit,
     onDeleteAsrModel: (AsrModelSpec) -> Unit,
     onStartBatchTranscription: () -> Unit,
+    onClearAndBatchRetranscribe: () -> Unit,
     onCancelBatchTranscription: () -> Unit,
     onClearTranscriptsClick: () -> Unit,
     onDownloadAccentPackClick: () -> Unit,
@@ -95,12 +96,12 @@ fun SettingsScreen(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "公式MP3から端末内で直接英文を自動文字起こし＆タイムスタンプ同期します（APK非同梱・書籍本文ゼロ・Room DBキャッシュ保存）。",
+                    text = "公式MP3から端末内で直接英文を自動文字起こし＆タイムスタンプ同期します（APK非同梱・ピーク正規化＆短コマンド保護・Room DBキャッシュ保存）。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     AsrModelSpec.entries.forEach { spec ->
                         val installed = spec.id in asrModelState.installedModelIds
                         FilterChip(
@@ -109,13 +110,15 @@ fun SettingsScreen(
                             label = {
                                 Text(
                                     text = buildString {
-                                        append(if (spec == AsrModelSpec.WHISPER_TINY_EN) "tiny.en (104MB)" else "base.en (161MB)")
+                                        append(spec.shortLabel)
+                                        if (spec == AsrModelSpec.WHISPER_SMALL_EN) append("・高精度推奨")
                                         if (installed) append(" ✓")
                                     },
                                     style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selectedSpec == spec) FontWeight.Bold else FontWeight.Normal,
                                 )
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -230,6 +233,18 @@ fun SettingsScreen(
                             OutlinedButton(onClick = onClearTranscriptsClick) {
                                 Text("全消去", color = RosePoor, style = MaterialTheme.typography.labelMedium)
                             }
+                        }
+                    }
+                    if (transcribedCount > 0 && asrModelState.isSelectedInstalled) {
+                        OutlinedButton(
+                            onClick = onClearAndBatchRetranscribe,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = "選択モデル (${selectedSpec.shortLabel}) で全キャッシュ再解析",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
                     }
                 }

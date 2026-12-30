@@ -1,6 +1,9 @@
 package com.hanontrainer.app.domain
 
+import com.hanontrainer.app.domain.asr.CommandBarPhase
+import com.hanontrainer.app.domain.asr.DrillCommandKind
 import com.hanontrainer.app.domain.asr.DrillStreamStep
+import com.hanontrainer.app.domain.asr.ParsedCommand
 import com.hanontrainer.app.domain.asr.StreamStepRole
 import com.hanontrainer.app.domain.asr.TranscriptSyncResolver
 import com.hanontrainer.app.domain.model.SpeedMode
@@ -8,6 +11,7 @@ import com.hanontrainer.app.domain.model.TextDisplayMode
 import com.hanontrainer.app.domain.model.TranscriptSegment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -100,5 +104,41 @@ class TranscriptSyncResolverTest {
         assertFalse(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 2, TextDisplayMode.PROMPT_ONLY, false, emptySet()))
         assertTrue(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 3, TextDisplayMode.PROMPT_ONLY, false, emptySet()))
         assertTrue(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 1, TextDisplayMode.PROMPT_ONLY, false, setOf("a0")))
+    }
+
+    @Test
+    fun resolveCommandBarStateRetainsCommandThroughAnswerAndResetsOnNextBase() {
+        val negCmd = ParsedCommand(DrillCommandKind.NEGATIVE, "negative", "⚡ NEGATIVE")
+        val stream = listOf(
+            DrillStreamStep("b0", StreamStepRole.BASE, 0L, 2_000L, text = "She plays tennis."),
+            DrillStreamStep("c0", StreamStepRole.COMMAND, 2_000L, 3_000L, command = negCmd),
+            DrillStreamStep("p0", StreamStepRole.PAUSE, 3_000L, 5_000L, command = negCmd),
+            DrillStreamStep("a0", StreamStepRole.ANSWER, 5_000L, 8_000L, text = "She doesn't play tennis."),
+            DrillStreamStep("b1", StreamStepRole.BASE, 8_000L, 10_000L, text = "He walks home."),
+        )
+
+        val idleEmpty = TranscriptSyncResolver.resolveCommandBarState(emptyList(), 0L)
+        assertEquals(CommandBarPhase.IDLE, idleEmpty.phase)
+        assertNull(idleEmpty.command)
+
+        val atBase = TranscriptSyncResolver.resolveCommandBarState(stream, 1_000L)
+        assertEquals(CommandBarPhase.IDLE, atBase.phase)
+
+        val atCmd = TranscriptSyncResolver.resolveCommandBarState(stream, 2_500L)
+        assertEquals(CommandBarPhase.COMMAND, atCmd.phase)
+        assertEquals("⚡ NEGATIVE", atCmd.command?.badgeText)
+
+        val atPause = TranscriptSyncResolver.resolveCommandBarState(stream, 4_000L)
+        assertEquals(CommandBarPhase.PAUSE, atPause.phase)
+        assertEquals(0.5f, atPause.pauseProgress, 0.001f)
+        assertEquals("⚡ NEGATIVE", atPause.command?.badgeText)
+
+        val atAnswer = TranscriptSyncResolver.resolveCommandBarState(stream, 6_500L)
+        assertEquals(CommandBarPhase.ANSWER, atAnswer.phase)
+        assertEquals("⚡ NEGATIVE", atAnswer.command?.badgeText)
+
+        val atNextBase = TranscriptSyncResolver.resolveCommandBarState(stream, 9_000L)
+        assertEquals(CommandBarPhase.IDLE, atNextBase.phase)
+        assertNull(atNextBase.command)
     }
 }

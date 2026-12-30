@@ -12,6 +12,12 @@ data class AudioSegmentRange(
 /**
  * 16kHz モノラル PCM（FloatArray）から無音ポーズを検出し、
  * Whisper 推論に適した発話セグメント範囲（[startMs, endMs]）へ分割する純粋 Kotlin VAD。
+ *
+ * v0.6.0 改善:
+ * - 短い単独コマンド（"No." / "He." / "Change." 等）を落とさないよう minSpeechMs=140ms
+ * - チャンク前後に 300ms の安全パディング付与
+ * - 全体RMS×ノイズフロア併用しきい値 + 非無音ギャップ補完パスで取りこぼしゼロ化
+ * - maxSegmentMs=24,000ms の安全再帰分割（無限再帰ガード付き）
  */
 object SilenceSegmenter {
 
@@ -20,10 +26,10 @@ object SilenceSegmenter {
     fun segment(
         samples: FloatArray,
         sampleRate: Int = 16_000,
-        minSpeechMs: Long = 350L,
-        minSilenceMs: Long = 450L,
-        padMs: Long = 120L,
-        maxSegmentMs: Long = 22_000L,
+        minSpeechMs: Long = 140L,
+        minSilenceMs: Long = 380L,
+        padMs: Long = 300L,
+        maxSegmentMs: Long = 24_000L,
     ): List<AudioSegmentRange> {
         if (samples.isEmpty() || sampleRate <= 0) return emptyList()
 
@@ -47,15 +53,16 @@ object SilenceSegmenter {
         }
 
         // 完全無音に近い場合は空を返す
-        if (maxRms < 0.004f) return emptyList()
+        if (maxRms < 0.002f) return emptyList()
 
-        // 下位20%フレーム平均×2.2 をノイズフロア基準の動的閾値にする
+        // 下位20%フレーム平均（ノイズフロア）と全体RMSの併用による動的しきい値
+        val overallRms = AudioPcmUtils.computeRms(samples)
         val sortedRms = rms.sortedArray()
         val lowCount = (sortedRms.size * 0.2f).toInt().coerceAtLeast(1)
         var lowSum = 0.0
         for (i in 0 until lowCount) lowSum += sortedRms[i]
         val floorMean = (lowSum / lowCount).toFloat()
-        val threshold = (floorMean * 2.2f).coerceIn(0.012f, 0.05f)
+        val threshold = maxOf(floorMean * 2.0f, overallRms * 0.12f).coerceIn(0.0035f, 0.035f)
 
         val minSilenceFrames = (minSilenceMs / FRAME_MS).toInt().coerceAtLeast(1)
         val minSpeechFrames = (minSpeechMs / FRAME_MS).toInt().coerceAtLeast(1)
@@ -90,7 +97,7 @@ object SilenceSegmenter {
             rawRegions.add(regionStart to endFrame)
         }
 
-        // 短すぎるノイズ区間を除去し、パディング付与・重複マージ
+        // 短すぎるノイズを除外し、前後パディング付与＆重複マージ
         val padded = mutableListOf<Pair<Int, Int>>()
         for ((s, e) in rawRegions) {
             if (e - s < minSpeechFrames) continue
@@ -115,13 +122,19 @@ object SilenceSegmenter {
                 }
             }
         } else {
-            padded
+            auditNonSilentGaps(
+                regions = padded,
+                rms = rms,
+                frameCount = frameCount,
+                threshold = threshold,
+                padFrames = minOf(padFrames, (160L / FRAME_MS).toInt()),
+            )
         }
 
         // 長すぎる区間は最小エネルギー位置で再帰分割
         val finalRegions = mutableListOf<Pair<Int, Int>>()
         fun splitIfTooLong(s: Int, e: Int) {
-            if (e - s <= maxSegmentFrames) {
+            if (e - s <= maxSegmentFrames || e - s <= 2) {
                 finalRegions.add(s to e)
                 return
             }
@@ -134,6 +147,9 @@ object SilenceSegmenter {
                     bestVal = rms[f]
                     bestIdx = f
                 }
+            }
+            if (bestIdx <= s || bestIdx >= e) {
+                bestIdx = (s + e) / 2
             }
             splitIfTooLong(s, bestIdx)
             splitIfTooLong(bestIdx, e)
@@ -153,5 +169,60 @@ object SilenceSegmenter {
                 endMs = (endSample.toLong() * 1000L) / sampleRate,
             )
         }
+    }
+
+    /**
+     * 発話区間の外側に残った900ms以上の隙間に低音量発話（threshold×0.65以上）が残っていないか監査し、
+     * 検出した場合は補完してソート・重複マージする。
+     */
+    private fun auditNonSilentGaps(
+        regions: List<Pair<Int, Int>>,
+        rms: FloatArray,
+        frameCount: Int,
+        threshold: Float,
+        padFrames: Int,
+    ): List<Pair<Int, Int>> {
+        val gapMinFrames = (900L / FRAME_MS).toInt()
+        val rescueThreshold = maxOf(threshold * 0.65f, 0.003f)
+        val combined = regions.toMutableList()
+
+        fun inspectGap(gapStart: Int, gapEnd: Int) {
+            if (gapEnd - gapStart < gapMinFrames) return
+            var firstHot = -1
+            var lastHot = -1
+            for (f in gapStart until gapEnd) {
+                if (rms[f] >= rescueThreshold) {
+                    if (firstHot < 0) firstHot = f
+                    lastHot = f
+                }
+            }
+            if (firstHot >= 0 && lastHot >= firstHot) {
+                val rs = (firstHot - padFrames).coerceAtLeast(0)
+                val re = (lastHot + 1 + padFrames).coerceAtMost(frameCount)
+                if (re > rs) {
+                    combined.add(rs to re)
+                }
+            }
+        }
+
+        inspectGap(0, regions.first().first)
+        for (i in 0 until regions.lastIndex) {
+            inspectGap(regions[i].second, regions[i + 1].first)
+        }
+        inspectGap(regions.last().second, frameCount)
+
+        if (combined.size == regions.size) return regions
+
+        val sorted = combined.sortedBy { it.first }
+        val merged = mutableListOf<Pair<Int, Int>>()
+        for ((s, e) in sorted) {
+            val prev = merged.lastOrNull()
+            if (prev != null && s <= prev.second) {
+                merged[merged.lastIndex] = prev.first to maxOf(prev.second, e)
+            } else {
+                merged.add(s to e)
+            }
+        }
+        return merged
     }
 }

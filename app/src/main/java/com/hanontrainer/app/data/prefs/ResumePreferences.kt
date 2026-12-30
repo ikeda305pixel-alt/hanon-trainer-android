@@ -15,6 +15,19 @@ import kotlinx.coroutines.flow.map
 
 private val Context.resumeDataStore by preferencesDataStore(name = "hanon_resume_prefs")
 
+data class TranscriptCoverageMeta(
+    val modelTag: String,
+    val decodedDurationMs: Long,
+    val expectedDurationMs: Long,
+    val savedSegments: Int,
+) {
+    val modelId: String
+        get() = modelTag.substringBefore('@')
+
+    val pipelineVersion: String
+        get() = modelTag.substringAfter('@', missingDelimiterValue = "")
+}
+
 class ResumePreferences(private val context: Context) {
 
     private object Keys {
@@ -28,6 +41,8 @@ class ResumePreferences(private val context: Context) {
         val OPEN_BOOK_MODE = booleanPreferencesKey("open_book_mode")
         val TEXT_DISPLAY_MODE = stringPreferencesKey("text_display_mode")
         val SELECTED_ASR_MODEL = stringPreferencesKey("selected_asr_model")
+        val SHOW_ORIGINAL_JA = booleanPreferencesKey("show_original_ja")
+        val TRANSCRIPT_COVERAGE_META_V2 = stringPreferencesKey("transcript_coverage_meta_v2")
     }
 
     val resumePointFlow: Flow<ResumePoint?> = context.resumeDataStore.data.map { prefs ->
@@ -64,6 +79,15 @@ class ResumePreferences(private val context: Context) {
     val selectedAsrModelFlow: Flow<String> = context.resumeDataStore.data.map { prefs ->
         prefs[Keys.SELECTED_ASR_MODEL] ?: "whisper-tiny.en"
     }
+
+    val showOriginalJaFlow: Flow<Boolean> = context.resumeDataStore.data.map { prefs ->
+        prefs[Keys.SHOW_ORIGINAL_JA] ?: true
+    }
+
+    val transcriptCoverageMapFlow: Flow<Map<String, TranscriptCoverageMeta>> =
+        context.resumeDataStore.data.map { prefs ->
+            decodeCoverageMap(prefs[Keys.TRANSCRIPT_COVERAGE_META_V2].orEmpty())
+        }
 
     suspend fun saveResumePoint(
         drillId: String,
@@ -106,7 +130,70 @@ class ResumePreferences(private val context: Context) {
         }
     }
 
+    suspend fun saveShowOriginalJa(show: Boolean) {
+        context.resumeDataStore.edit { prefs ->
+            prefs[Keys.SHOW_ORIGINAL_JA] = show
+        }
+    }
+
+    suspend fun saveTranscriptCoverage(drillId: String, speedMode: SpeedMode, meta: TranscriptCoverageMeta) {
+        val key = coverageKey(drillId, speedMode)
+        context.resumeDataStore.edit { prefs ->
+            val map = decodeCoverageMap(prefs[Keys.TRANSCRIPT_COVERAGE_META_V2].orEmpty()).toMutableMap()
+            map[key] = meta
+            prefs[Keys.TRANSCRIPT_COVERAGE_META_V2] = encodeCoverageMap(map)
+        }
+    }
+
+    suspend fun removeTranscriptCoverage(drillId: String, speedMode: SpeedMode) {
+        val key = coverageKey(drillId, speedMode)
+        context.resumeDataStore.edit { prefs ->
+            val map = decodeCoverageMap(prefs[Keys.TRANSCRIPT_COVERAGE_META_V2].orEmpty()).toMutableMap()
+            if (map.remove(key) != null) {
+                prefs[Keys.TRANSCRIPT_COVERAGE_META_V2] = encodeCoverageMap(map)
+            }
+        }
+    }
+
+    suspend fun clearAllTranscriptCoverage() {
+        context.resumeDataStore.edit { prefs ->
+            prefs.remove(Keys.TRANSCRIPT_COVERAGE_META_V2)
+        }
+    }
+
     suspend fun clear() {
         context.resumeDataStore.edit { it.clear() }
+    }
+
+    companion object {
+        fun coverageKey(drillId: String, speedMode: SpeedMode): String = "$drillId|${speedMode.name}"
+
+        private fun encodeCoverageMap(map: Map<String, TranscriptCoverageMeta>): String =
+            map.entries.joinToString("\n") { (key, meta) ->
+                "$key=${meta.modelTag}|${meta.decodedDurationMs}|${meta.expectedDurationMs}|${meta.savedSegments}"
+            }
+
+        private fun decodeCoverageMap(raw: String): Map<String, TranscriptCoverageMeta> {
+            if (raw.isBlank()) return emptyMap()
+            val out = mutableMapOf<String, TranscriptCoverageMeta>()
+            raw.lineSequence().forEach { line ->
+                val eqIdx = line.indexOf('=')
+                if (eqIdx <= 0) return@forEach
+                val key = line.substring(0, eqIdx).trim()
+                val parts = line.substring(eqIdx + 1).split('|')
+                if (parts.size < 4) return@forEach
+                val modelTag = parts[0]
+                val decodedMs = parts[1].toLongOrNull() ?: return@forEach
+                val expectedMs = parts[2].toLongOrNull() ?: return@forEach
+                val saved = parts[3].toIntOrNull() ?: return@forEach
+                out[key] = TranscriptCoverageMeta(
+                    modelTag = modelTag,
+                    decodedDurationMs = decodedMs,
+                    expectedDurationMs = expectedMs,
+                    savedSegments = saved,
+                )
+            }
+            return out
+        }
     }
 }

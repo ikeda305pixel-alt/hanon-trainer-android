@@ -29,6 +29,7 @@ import com.hanontrainer.app.domain.model.SpeedMode
 import com.hanontrainer.app.domain.model.TextDisplayMode
 import com.hanontrainer.app.domain.model.TranscriptSegment
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.File
 
@@ -88,6 +89,11 @@ class HanonRepository(context: Context) {
 
     val selectedAsrModelFlow: Flow<String> = prefs.selectedAsrModelFlow
 
+    val showOriginalJaFlow: Flow<Boolean> = prefs.showOriginalJaFlow
+
+    val transcriptCoverageMapFlow: Flow<Map<String, com.hanontrainer.app.data.prefs.TranscriptCoverageMeta>> =
+        prefs.transcriptCoverageMapFlow
+
     // === Transcript & On-device ASR ===
 
     fun observeTranscriptSegments(drillId: String, speedMode: SpeedMode): Flow<List<TranscriptSegment>> =
@@ -128,6 +134,7 @@ class HanonRepository(context: Context) {
 
     suspend fun deleteTranscriptForTrack(drillId: String, speedMode: SpeedMode) {
         dao.deleteTranscriptForTrack(drillId, speedMode.name)
+        prefs.removeTranscriptCoverage(drillId, speedMode)
     }
 
     suspend fun updateTranscriptSegmentText(segmentId: Long, newText: String) {
@@ -136,7 +143,31 @@ class HanonRepository(context: Context) {
 
     suspend fun clearAllTranscripts() {
         dao.clearAllTranscripts()
+        prefs.clearAllTranscriptCoverage()
     }
+
+    suspend fun saveShowOriginalJa(show: Boolean) {
+        prefs.saveShowOriginalJa(show)
+    }
+
+    suspend fun saveTranscriptCoverage(
+        drillId: String,
+        speedMode: SpeedMode,
+        meta: com.hanontrainer.app.data.prefs.TranscriptCoverageMeta,
+    ) {
+        prefs.saveTranscriptCoverage(drillId, speedMode, meta)
+    }
+
+    suspend fun getTranscriptCoverage(
+        drillId: String,
+        speedMode: SpeedMode,
+    ): com.hanontrainer.app.data.prefs.TranscriptCoverageMeta? {
+        val key = com.hanontrainer.app.data.prefs.ResumePreferences.coverageKey(drillId, speedMode)
+        return prefs.transcriptCoverageMapFlow.first()[key]
+    }
+
+    suspend fun getAllTranscriptCoverage(): Map<String, com.hanontrainer.app.data.prefs.TranscriptCoverageMeta> =
+        prefs.transcriptCoverageMapFlow.first()
 
     fun isAsrModelInstalled(spec: AsrModelSpec): Boolean = asrModelManager.isInstalled(spec)
 
@@ -164,7 +195,8 @@ class HanonRepository(context: Context) {
             text: String,
             totalSegments: Int,
         ) -> Unit,
-    ): Int = transcriber.transcribeTrack(mapping, spec, onSegmentReady)
+    ): com.hanontrainer.app.data.asr.TranscriptionSummary =
+        transcriber.transcribeTrack(mapping, spec, onSegmentReady)
 
     suspend fun releaseTranscriber() {
         transcriber.release()

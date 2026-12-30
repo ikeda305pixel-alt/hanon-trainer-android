@@ -141,4 +141,79 @@ object TranscriptSyncResolver {
         if (step.role != StreamStepRole.ANSWER) return true
         return step.key in manuallyRevealedKeys || (activeIndex >= 0 && activeIndex >= stepIndex)
     }
+
+    /**
+     * 独立固定の「現在の命令・組み立てステータス専用バー」向け状態。
+     * 命令発話（COMMAND）→ 組み立てポーズ（PAUSE）→ 解答発話終了（ANSWER）まで保持し、
+     * 次の元文（BASE）または命令無し区間で IDLE に戻る。
+     */
+    fun resolveCommandBarState(
+        steps: List<DrillStreamStep>,
+        positionMs: Long,
+    ): CommandBarState {
+        val activeIdx = findActiveStreamIndex(steps, positionMs)
+        if (activeIdx < 0) return CommandBarState(CommandBarPhase.IDLE)
+
+        val active = steps[activeIdx]
+        return when (active.role) {
+            StreamStepRole.COMMAND -> CommandBarState(
+                phase = CommandBarPhase.COMMAND,
+                command = active.command,
+                cueText = active.text,
+                cueJaText = active.jaText,
+                pauseProgress = 0f,
+            )
+
+            StreamStepRole.PAUSE -> CommandBarState(
+                phase = CommandBarPhase.PAUSE,
+                command = active.command,
+                cueText = active.text,
+                cueJaText = active.jaText,
+                pauseProgress = computePauseProgress(active, positionMs),
+            )
+
+            StreamStepRole.ANSWER -> {
+                var matchedCmd: DrillStreamStep? = null
+                for (i in activeIdx - 1 downTo 0) {
+                    val prev = steps[i]
+                    when (prev.role) {
+                        StreamStepRole.COMMAND -> {
+                            matchedCmd = prev
+                            break
+                        }
+                        StreamStepRole.BASE, StreamStepRole.ANSWER -> break
+                        StreamStepRole.PAUSE -> continue
+                    }
+                }
+                if (matchedCmd != null) {
+                    CommandBarState(
+                        phase = CommandBarPhase.ANSWER,
+                        command = matchedCmd.command,
+                        cueText = matchedCmd.text,
+                        cueJaText = matchedCmd.jaText,
+                        pauseProgress = 1f,
+                    )
+                } else {
+                    CommandBarState(CommandBarPhase.IDLE)
+                }
+            }
+
+            StreamStepRole.BASE -> CommandBarState(CommandBarPhase.IDLE)
+        }
+    }
 }
+
+enum class CommandBarPhase {
+    IDLE,
+    COMMAND,
+    PAUSE,
+    ANSWER,
+}
+
+data class CommandBarState(
+    val phase: CommandBarPhase,
+    val command: ParsedCommand? = null,
+    val cueText: String = "",
+    val cueJaText: String = "",
+    val pauseProgress: Float = 0f,
+)

@@ -12,6 +12,7 @@ import java.net.URL
 enum class AsrModelSpec(
     val id: String,
     val displayName: String,
+    val shortLabel: String,
     val description: String,
     val approxSizeMb: Int,
     val encoderFile: String,
@@ -22,7 +23,8 @@ enum class AsrModelSpec(
     WHISPER_TINY_EN(
         id = "whisper-tiny.en",
         displayName = "Whisper tiny.en (int8・高速)",
-        description = "推奨：Pixel 7aで爆速・約104MB・英語特化",
+        shortLabel = "tiny.en (104MB)",
+        description = "超高速：軽量チェック向け・約104MB・英語特化",
         approxSizeMb = 104,
         encoderFile = "tiny.en-encoder.int8.onnx",
         decoderFile = "tiny.en-decoder.int8.onnx",
@@ -31,13 +33,25 @@ enum class AsrModelSpec(
     ),
     WHISPER_BASE_EN(
         id = "whisper-base.en",
-        displayName = "Whisper base.en (int8・高精度)",
-        description = "高精度：連結・弱形の認識向上・約161MB",
+        displayName = "Whisper base.en (int8・バランス)",
+        shortLabel = "base.en (161MB)",
+        description = "バランス：速度と精度の両立・約161MB",
         approxSizeMb = 161,
         encoderFile = "base.en-encoder.int8.onnx",
         decoderFile = "base.en-decoder.int8.onnx",
         tokensFile = "base.en-tokens.txt",
         baseUrl = "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base.en/resolve/main/",
+    ),
+    WHISPER_SMALL_EN(
+        id = "whisper-small.en",
+        displayName = "Whisper small.en (int8・高精度)",
+        shortLabel = "small.en (358MB)",
+        description = "Pixel 7a推奨・最高精度：連結・弱形・短コマンドに強い・約358MB",
+        approxSizeMb = 358,
+        encoderFile = "small.en-encoder.int8.onnx",
+        decoderFile = "small.en-decoder.int8.onnx",
+        tokensFile = "small.en-tokens.txt",
+        baseUrl = "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small.en/resolve/main/",
     ),
     ;
 
@@ -157,7 +171,7 @@ class AsrModelManager(private val context: Context) {
                 instanceFollowRedirects = false
                 connectTimeout = 25_000
                 readTimeout = 120_000
-                setRequestProperty("User-Agent", "HanonTrainerAndroid/0.4")
+                setRequestProperty("User-Agent", "HanonTrainerAndroid/0.6")
             }
             try {
                 val code = conn.responseCode

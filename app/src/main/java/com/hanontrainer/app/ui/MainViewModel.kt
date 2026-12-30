@@ -123,6 +123,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val textDisplayMode: StateFlow<TextDisplayMode> =
         repository.textDisplayModeFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TextDisplayMode.OPEN)
 
+    val showOriginalJa: StateFlow<Boolean> =
+        repository.showOriginalJaFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     val trackTranscriptionState: StateFlow<TrackTranscriptionState> = transcriptionCoordinator.state
 
     val batchTranscriptionState: StateFlow<BatchTranscriptionState> = BatchTranscriptionService.state
@@ -138,6 +141,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val currentTrackCoverage: StateFlow<com.hanontrainer.app.data.prefs.TranscriptCoverageMeta?> = combine(
+        playerState.map { Triple(it.currentDrillId, it.currentSpeedMode, it.activeSourceType) }
+            .distinctUntilChanged(),
+        repository.transcriptCoverageMapFlow,
+    ) { (drillId, speedMode, sourceType), coverageMap ->
+        if (drillId != null && sourceType == AudioSourceType.US_OFFICIAL) {
+            coverageMap[com.hanontrainer.app.data.prefs.ResumePreferences.coverageKey(drillId, speedMode)]
+        } else {
+            null
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val homeStats: StateFlow<HomeStats> = combine(
         progressMap,
@@ -350,11 +365,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val modelId = _asrModelState.value.selectedModelId
         if (!_asrModelState.value.isSelectedInstalled) {
             _asrModelState.update {
-                it.copy(errorMessage = "先に音声認識モデル（Whisper tiny.en / base.en）をダウンロードしてください。")
+                it.copy(errorMessage = "先に音声認識モデル（Whisper tiny.en / base.en / small.en）をダウンロードしてください。")
             }
             return
         }
-        BatchTranscriptionService.start(appContext, modelId = modelId, unitFilter = unitNumber)
+        BatchTranscriptionService.start(appContext, modelId = modelId, unitFilter = unitNumber, forceAll = false)
+    }
+
+    fun clearAndBatchRetranscribe() {
+        val modelId = _asrModelState.value.selectedModelId
+        if (!_asrModelState.value.isSelectedInstalled) {
+            _asrModelState.update {
+                it.copy(errorMessage = "先に音声認識モデル（Whisper tiny.en / base.en / small.en）をダウンロードしてください。")
+            }
+            return
+        }
+        transcriptionCoordinator.cancelActive()
+        BatchTranscriptionService.start(appContext, modelId = modelId, unitFilter = null, forceAll = true)
     }
 
     fun cancelBatchTranscription() {
@@ -385,6 +412,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setTextDisplayMode(mode: TextDisplayMode) {
         viewModelScope.launch {
             repository.saveTextDisplayMode(mode)
+        }
+    }
+
+    fun setShowOriginalJa(show: Boolean) {
+        viewModelScope.launch {
+            repository.saveShowOriginalJa(show)
         }
     }
 

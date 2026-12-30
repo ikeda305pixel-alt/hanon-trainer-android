@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -45,7 +46,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -103,8 +103,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hanontrainer.app.data.accent.OriginalDrillScript
+import com.hanontrainer.app.data.asr.AsrModelSpec
 import com.hanontrainer.app.data.asr.TrackTranscriptionState
 import com.hanontrainer.app.data.db.StumblePinEntity
+import com.hanontrainer.app.data.prefs.TranscriptCoverageMeta
+import com.hanontrainer.app.domain.asr.AudioPcmUtils
+import com.hanontrainer.app.domain.asr.CommandBarPhase
+import com.hanontrainer.app.domain.asr.CommandBarState
 import com.hanontrainer.app.domain.asr.DrillCommandParser
 import com.hanontrainer.app.domain.asr.DrillStreamStep
 import com.hanontrainer.app.domain.asr.StreamStepRole
@@ -136,11 +141,14 @@ fun PlayerScreen(
     progressMap: Map<String, DrillProgressSnapshot>,
     allPins: List<StumblePinEntity>,
     textDisplayMode: TextDisplayMode,
+    showOriginalJa: Boolean,
     activeOriginalScript: OriginalDrillScript?,
     transcriptSegments: List<TranscriptSegment>,
+    currentTrackCoverage: TranscriptCoverageMeta?,
     transcriptionState: TrackTranscriptionState,
     asrModelState: AsrModelUiState,
     onSelectTextDisplayMode: (TextDisplayMode) -> Unit,
+    onSetShowOriginalJa: (Boolean) -> Unit,
     onDownloadAsrModelClick: () -> Unit,
     onRetranscribeClick: () -> Unit,
     onUpdateSegmentText: (Long, String) -> Unit,
@@ -214,9 +222,22 @@ fun PlayerScreen(
             DrillCommandParser.buildAsrStream(transcriptSegments)
         }
     }
-    val activeStreamIndex = remember(streamSteps, playerState.positionMs) {
-        TranscriptSyncResolver.findActiveStreamIndex(streamSteps, playerState.positionMs)
+    val commandBarState = remember(streamSteps, playerState.positionMs) {
+        TranscriptSyncResolver.resolveCommandBarState(streamSteps, playerState.positionMs)
     }
+    val sentenceSteps = remember(streamSteps) {
+        streamSteps.filter { it.role == StreamStepRole.BASE || it.role == StreamStepRole.ANSWER }
+    }
+    val activeSentenceIndex = remember(sentenceSteps, playerState.positionMs) {
+        TranscriptSyncResolver.findActiveStreamIndex(sentenceSteps, playerState.positionMs)
+    }
+    val selectedSpec = AsrModelSpec.fromId(asrModelState.selectedModelId)
+    val cachedModelDiffers = effectiveOriginalScript == null &&
+        transcriptSegments.isNotEmpty() &&
+        asrModelState.isSelectedInstalled &&
+        !isCurrentTrackTranscribing &&
+        currentTrackCoverage != null &&
+        currentTrackCoverage.modelId != selectedSpec.id
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -238,10 +259,10 @@ fun PlayerScreen(
             }
     }
 
-    // 再生位置に連動した中央フォーカス自動スクロール
-    LaunchedEffect(activeStreamIndex, isManualScrollPaused, streamSteps.size) {
-        if (!isManualScrollPaused && activeStreamIndex >= 0 && activeStreamIndex < streamSteps.size) {
-            val targetIdx = (activeStreamIndex - 1).coerceAtLeast(0)
+    // 再生位置に連動した中央フォーカス自動スクロール（英文ストリーム専用）
+    LaunchedEffect(activeSentenceIndex, isManualScrollPaused, sentenceSteps.size) {
+        if (!isManualScrollPaused && activeSentenceIndex >= 0 && activeSentenceIndex < sentenceSteps.size) {
+            val targetIdx = (activeSentenceIndex - 1).coerceAtLeast(0)
             try {
                 programmaticScrollInProgress = true
                 listState.animateScrollToItem(index = targetIdx, scrollOffset = 0)
@@ -358,7 +379,7 @@ fun PlayerScreen(
                         onClick = { showMemoSheet = true },
                     )
                     HeaderToolButton(
-                        icon = Icons.Rounded.MenuBook,
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
                         label = "構文",
                         hasBadge = false,
                         onClick = { showGrammarSheet = true },
@@ -456,12 +477,22 @@ fun PlayerScreen(
             }
         }
 
-        // === 上部ステージ（weight(1f)・画面の約55〜60%を確保する自動フロー領域） ===
+        // === 独立固定：現在の命令・組み立てステータス専用バー（ストリームと分離） ===
+        DedicatedCommandStatusBar(
+            state = commandBarState,
+            slotHint = effectiveOriginalScript?.grammarFocus ?: drill?.slotPattern.orEmpty(),
+            showOriginalJa = showOriginalJa && effectiveOriginalScript != null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+
+        // === 上部ステージ（weight(1f)・純粋な英文ストリーム専用領域） ===
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 2.dp),
         ) {
             val hideAll = textDisplayMode == TextDisplayMode.CLOSED && !tempRevealClosed
 
@@ -613,7 +644,45 @@ fun PlayerScreen(
                                     }
                                 }
 
-                                if (streamSteps.isEmpty()) {
+                                if (cachedModelDiffers) {
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(
+                                                text = "旧モデル (${currentTrackCoverage?.modelId?.removePrefix("whisper-") ?: ""}) のキャッシュ表示中",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            TextButton(
+                                                onClick = onRetranscribeClick,
+                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                                modifier = Modifier.height(26.dp),
+                                            ) {
+                                                Text(
+                                                    text = "${selectedSpec.shortLabel} で再解析",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (sentenceSteps.isEmpty()) {
                                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -647,6 +716,7 @@ fun PlayerScreen(
                                         }
                                     }
                                 } else {
+                                    val showJaForSentences = showOriginalJa && effectiveOriginalScript != null
                                     LazyColumn(
                                         state = listState,
                                         modifier = Modifier.fillMaxSize(),
@@ -659,15 +729,15 @@ fun PlayerScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         itemsIndexed(
-                                            items = streamSteps,
+                                            items = sentenceSteps,
                                             key = { _, item -> item.key },
                                         ) { idx, step ->
-                                            val isActive = idx == activeStreamIndex
-                                            val isPast = activeStreamIndex >= 0 && idx < activeStreamIndex
+                                            val isActive = idx == activeSentenceIndex
+                                            val isPast = activeSentenceIndex >= 0 && idx < activeSentenceIndex
                                             val revealed = TranscriptSyncResolver.shouldRevealStreamAnswer(
                                                 step = step,
                                                 stepIndex = idx,
-                                                activeIndex = activeStreamIndex,
+                                                activeIndex = activeSentenceIndex,
                                                 textDisplayMode = textDisplayMode,
                                                 tempRevealClosed = tempRevealClosed,
                                                 manuallyRevealedKeys = manuallyRevealedKeys.toSet(),
@@ -676,7 +746,7 @@ fun PlayerScreen(
                                             // なだれ込み＋フォーカス演出
                                             val targetAlpha = when {
                                                 isActive -> 1f
-                                                isPast -> 0.60f
+                                                isPast -> 0.58f
                                                 else -> 0.78f
                                             }
                                             val targetScale = if (isActive) 1f else 0.975f
@@ -707,6 +777,7 @@ fun PlayerScreen(
                                                     unitNumber = activeUnitNumber,
                                                     isActive = isActive,
                                                     isOriginalModel = effectiveOriginalScript != null,
+                                                    showJa = showJaForSentences,
                                                     onClick = { onSeekTo(step.startMs) },
                                                     onEdit = step.sourceSegment?.let { seg ->
                                                         {
@@ -714,26 +785,6 @@ fun PlayerScreen(
                                                             editDraft = seg.text
                                                         }
                                                     },
-                                                )
-
-                                                StreamStepRole.COMMAND -> CommandBadgeCard(
-                                                    modifier = stepModifier,
-                                                    step = step,
-                                                    isActive = isActive,
-                                                    onClick = { onSeekTo(step.startMs) },
-                                                    onEdit = step.sourceSegment?.let { seg ->
-                                                        {
-                                                            editingSegment = seg
-                                                            editDraft = seg.text
-                                                        }
-                                                    },
-                                                )
-
-                                                StreamStepRole.PAUSE -> PauseIndicatorRow(
-                                                    modifier = stepModifier,
-                                                    step = step,
-                                                    isActive = isActive,
-                                                    positionMs = playerState.positionMs,
                                                 )
 
                                                 StreamStepRole.ANSWER -> AnswerSentenceCard(
@@ -742,6 +793,7 @@ fun PlayerScreen(
                                                     unitNumber = activeUnitNumber,
                                                     isActive = isActive,
                                                     revealed = revealed,
+                                                    showJa = showJaForSentences,
                                                     onClick = {
                                                         if (!revealed) {
                                                             manuallyRevealedKeys.add(step.key)
@@ -767,6 +819,8 @@ fun PlayerScreen(
                                                         lastPinnedFeedback = "📍 「${step.text.take(22)}…」を記録"
                                                     },
                                                 )
+
+                                                StreamStepRole.COMMAND, StreamStepRole.PAUSE -> Unit
                                             }
                                         }
                                     }
@@ -853,7 +907,7 @@ fun PlayerScreen(
 
                     // 手動スクロール時のみ表示する「現在位置へ戻る」小チップ
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = isManualScrollPaused && activeStreamIndex >= 0 && streamSteps.isNotEmpty() && !hideAll,
+                        visible = isManualScrollPaused && activeSentenceIndex >= 0 && sentenceSteps.isNotEmpty() && !hideAll,
                         enter = fadeIn() + slideInVertically { it / 2 },
                         exit = fadeOut() + slideOutVertically { it / 2 },
                         modifier = Modifier
@@ -866,7 +920,7 @@ fun PlayerScreen(
                             shadowElevation = 4.dp,
                             modifier = Modifier.clickable {
                                 isManualScrollPaused = false
-                                val targetIdx = (activeStreamIndex - 1).coerceAtLeast(0)
+                                val targetIdx = (activeSentenceIndex - 1).coerceAtLeast(0)
                                 coroutineScope.launch {
                                     try {
                                         programmaticScrollInProgress = true
@@ -1389,6 +1443,68 @@ fun PlayerScreen(
                     }
                 }
 
+                // 文字起こしカバー率診断カード（US公式MP3）
+                if (effectiveOriginalScript == null && drill != null) {
+                    val decodedMs = currentTrackCoverage?.decodedDurationMs
+                        ?: transcriptionState.decodedDurationMs.takeIf { it > 0L }
+                        ?: 0L
+                    val expectedMs = currentTrackCoverage?.expectedDurationMs
+                        ?: transcriptionState.expectedDurationMs.takeIf { it > 0L }
+                        ?: playerState.durationMs
+                    val totalMs = if (expectedMs > 0L) expectedMs else decodedMs
+                    val ratioPct = (AudioPcmUtils.computeCoverageRatio(decodedMs, totalMs) * 100f).toInt()
+                    val coveredEndMs = transcriptSegments.maxOfOrNull { it.endMs } ?: 0L
+                    val coveredPct = if (totalMs > 0L) {
+                        (AudioPcmUtils.computeCoverageRatio(coveredEndMs, totalMs) * 100f).toInt()
+                    } else 0
+                    val modelLabel = currentTrackCoverage?.modelId?.removePrefix("whisper-")
+                        ?: transcriptSegments.firstOrNull()?.modelId?.removePrefix("whisper-")
+                        ?: "未解析"
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.42f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "文字起こしカバー率診断",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = if (totalMs > 0L) {
+                                    "デコード: ${decodedMs / 1000L}s / ${totalMs / 1000L}s (${ratioPct}%)・発話終端 ${coveredEndMs / 1000L}s (${coveredPct}%)"
+                                } else {
+                                    "未計測（再解析で更新されます）"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "セグメント数: ${transcriptSegments.size} 件・モデル: $modelLabel",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (asrModelState.isSelectedInstalled) {
+                                OutlinedButton(
+                                    onClick = {
+                                        showGrammarSheet = false
+                                        onRetranscribeClick()
+                                    },
+                                    enabled = !isCurrentTrackTranscribing,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (isCurrentTrackTranscribing) "解析中…" else "このトラックを ${selectedSpec.shortLabel} で再解析")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Button(
                     onClick = {
                         showGrammarSheet = false
@@ -1456,6 +1572,18 @@ fun PlayerScreen(
                     }
                 }
 
+                if (effectiveOriginalScript != null) {
+                    HorizontalDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(text = "オリジナル類題の和訳を表示", style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = showOriginalJa, onCheckedChange = onSetShowOriginalJa)
+                    }
+                }
+
                 HorizontalDivider()
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1500,7 +1628,7 @@ fun PlayerScreen(
                     ) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (isCurrentTrackTranscribing) "バックグラウンド解析中…" else "このトラックを再解析（Whisper）")
+                        Text(if (isCurrentTrackTranscribing) "バックグラウンド解析中…" else "このトラックを再解析 (${selectedSpec.shortLabel})")
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -1543,12 +1671,184 @@ fun PlayerScreen(
 }
 
 @Composable
+private fun DedicatedCommandStatusBar(
+    state: CommandBarState,
+    slotHint: String,
+    showOriginalJa: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val isIdle = state.phase == CommandBarPhase.IDLE || state.command == null
+    val isPause = state.phase == CommandBarPhase.PAUSE
+
+    val pulseAlpha = if (isPause) {
+        val transition = rememberInfiniteTransition(label = "cmdBarPulse")
+        val a by transition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(520, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "cmdBarDot",
+        )
+        a
+    } else 1f
+
+    val bgColor = when (state.phase) {
+        CommandBarPhase.IDLE -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f)
+        CommandBarPhase.COMMAND -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.95f)
+        CommandBarPhase.PAUSE -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.88f)
+        CommandBarPhase.ANSWER -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f)
+    }
+    val borderColor = when (state.phase) {
+        CommandBarPhase.IDLE -> MaterialTheme.colorScheme.surfaceVariant
+        CommandBarPhase.COMMAND -> AmberAccent
+        CommandBarPhase.PAUSE -> AmberAccent.copy(alpha = pulseAlpha)
+        CommandBarPhase.ANSWER -> EmeraldGood
+    }
+    val phaseLabel = when (state.phase) {
+        CommandBarPhase.IDLE -> "待機"
+        CommandBarPhase.COMMAND -> "命令"
+        CommandBarPhase.PAUSE -> "組み立て中…"
+        CommandBarPhase.ANSWER -> "解答確認"
+    }
+    val phaseColor = when (state.phase) {
+        CommandBarPhase.IDLE -> MaterialTheme.colorScheme.onSurfaceVariant
+        CommandBarPhase.COMMAND -> AmberAccent
+        CommandBarPhase.PAUSE -> AmberAccent
+        CommandBarPhase.ANSWER -> EmeraldGood
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = bgColor,
+        border = BorderStroke(if (isIdle) 1.dp else 1.8.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            if (isIdle) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "元の文を聴く（命令待機中）",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (slotHint.isNotBlank()) {
+                        Spacer(Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                        ) {
+                            Text(
+                                text = slotHint,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+            } else {
+                val cmd = state.command!!
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (state.phase == CommandBarPhase.ANSWER) EmeraldGood else AmberAccent,
+                    ) {
+                        Text(
+                            text = cmd.badgeText,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF1A1400),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (state.cueText.isNotBlank()) state.cueText else cmd.kind.jaLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (showOriginalJa && state.cueJaText.isNotBlank()) {
+                            Text(
+                                text = state.cueJaText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (isPause) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(AmberAccent.copy(alpha = pulseAlpha)),
+                            )
+                        }
+                        Text(
+                            text = phaseLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = phaseColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+                if (isPause) {
+                    LinearProgressIndicator(
+                        progress = { state.pauseProgress },
+                        color = AmberAccent,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun BaseSentenceCard(
     modifier: Modifier = Modifier,
     step: DrillStreamStep,
     unitNumber: Int,
     isActive: Boolean,
     isOriginalModel: Boolean,
+    showJa: Boolean,
     onClick: () -> Unit,
     onEdit: (() -> Unit)?,
 ) {
@@ -1623,7 +1923,7 @@ private fun BaseSentenceCard(
                 },
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            if (step.jaText.isNotBlank()) {
+            if (showJa && step.jaText.isNotBlank()) {
                 Text(
                     text = step.jaText,
                     style = MaterialTheme.typography.bodySmall,
@@ -1635,151 +1935,13 @@ private fun BaseSentenceCard(
 }
 
 @Composable
-private fun CommandBadgeCard(
-    modifier: Modifier = Modifier,
-    step: DrillStreamStep,
-    isActive: Boolean,
-    onClick: () -> Unit,
-    onEdit: (() -> Unit)?,
-) {
-    val cmd = step.command ?: return
-    val badgeColor = if (isActive) AmberAccent else AmberAccent.copy(alpha = 0.85f)
-
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (isActive) 0.92f else 0.55f),
-        border = BorderStroke(
-            width = if (isActive) 2.dp else 1.dp,
-            color = badgeColor,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = formatMs(step.startMs),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
-                )
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = AmberAccent,
-                ) {
-                    Text(
-                        text = cmd.badgeText,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF1F1600),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                    )
-                }
-                if (onEdit != null) {
-                    IconButton(onClick = onEdit, modifier = Modifier.size(24.dp)) {
-                        Icon(
-                            Icons.Rounded.Edit,
-                            contentDescription = "修正",
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.width(24.dp))
-                }
-            }
-            Text(
-                text = if (step.text.isNotBlank()) step.text else cmd.kind.jaLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            if (step.jaText.isNotBlank()) {
-                Text(
-                    text = step.jaText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PauseIndicatorRow(
-    modifier: Modifier = Modifier,
-    step: DrillStreamStep,
-    isActive: Boolean,
-    positionMs: Long,
-) {
-    val progress = if (isActive) {
-        TranscriptSyncResolver.computePauseProgress(step, positionMs)
-    } else 0f
-
-    val pulseAlpha = if (isActive) {
-        val transition = rememberInfiniteTransition(label = "pausePulse")
-        val a by transition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(550, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "pauseDot",
-        )
-        a
-    } else 0.4f
-
-    Column(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(AmberAccent.copy(alpha = pulseAlpha)),
-            )
-            Text(
-                text = if (isActive) "組み立て中… 声に出して変換！" else "ポーズ（組み立て間）",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                color = if (isActive) AmberAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (isActive) {
-            LinearProgressIndicator(
-                progress = { progress },
-                color = AmberAccent,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-            )
-        }
-    }
-}
-
-@Composable
 private fun AnswerSentenceCard(
     modifier: Modifier = Modifier,
     step: DrillStreamStep,
     unitNumber: Int,
     isActive: Boolean,
     revealed: Boolean,
+    showJa: Boolean,
     onClick: () -> Unit,
     onEdit: (() -> Unit)?,
     onPin: () -> Unit,
@@ -1853,7 +2015,7 @@ private fun AnswerSentenceCard(
                         },
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    if (step.jaText.isNotBlank()) {
+                    if (showJa && step.jaText.isNotBlank()) {
                         Text(
                             text = step.jaText,
                             style = MaterialTheme.typography.bodySmall,

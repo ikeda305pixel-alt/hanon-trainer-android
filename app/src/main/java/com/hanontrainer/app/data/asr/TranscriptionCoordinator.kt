@@ -1,5 +1,6 @@
 package com.hanontrainer.app.data.asr
 
+import com.hanontrainer.app.data.prefs.TranscriptCoverageMeta
 import com.hanontrainer.app.data.repository.HanonRepository
 import com.hanontrainer.app.domain.model.SpeedMode
 import kotlinx.coroutines.CancellationException
@@ -19,11 +20,15 @@ data class TrackTranscriptionState(
     val isRunning: Boolean = false,
     val processedSegments: Int = 0,
     val totalSegments: Int = 0,
+    val decodedDurationMs: Long = 0L,
+    val expectedDurationMs: Long = 0L,
+    val coveredEndMs: Long = 0L,
     val errorMessage: String? = null,
 )
 
 /**
- * 公式MP3トラックのオンデマンド自動解析（多重起動防止＋1セグメントごとのリアルタイムRoom保存）。
+ * 公式MP3トラックのオンデマンド自動解析（多重起動防止＋1セグメントごとのリアルタイムRoom保存＋完走メタ記録）。
+ * 途中キャンセルで欠損したキャッシュや旧パイプライン版(v1)キャッシュは自動的に再解析して修復する。
  */
 class TranscriptionCoordinator(
     private val repository: HanonRepository,
@@ -55,12 +60,17 @@ class TranscriptionCoordinator(
             currentJob?.cancel()
         }
 
+        val expectedSuffix = "@${SherpaOnnxTranscriber.PIPELINE_VERSION}"
         runningKey = key
         currentJob = scope.launch {
             try {
                 if (!forceRetranscribe) {
                     val existing = repository.getTranscriptSegments(drillId, speedMode)
-                    if (existing.isNotEmpty()) {
+                    val meta = repository.getTranscriptCoverage(drillId, speedMode)
+                    val isCompleteV2 = existing.isNotEmpty() &&
+                        meta != null &&
+                        meta.modelTag.endsWith(expectedSuffix)
+                    if (isCompleteV2) {
                         _state.update {
                             TrackTranscriptionState(
                                 activeDrillId = drillId,
@@ -68,6 +78,9 @@ class TranscriptionCoordinator(
                                 isRunning = false,
                                 processedSegments = existing.size,
                                 totalSegments = existing.size,
+                                decodedDurationMs = meta!!.decodedDurationMs,
+                                expectedDurationMs = meta.expectedDurationMs,
+                                coveredEndMs = existing.maxOfOrNull { seg -> seg.endMs } ?: 0L,
                             )
                         }
                         return@launch
@@ -85,11 +98,10 @@ class TranscriptionCoordinator(
                     totalSegments = 0,
                 )
 
-                if (forceRetranscribe) {
-                    repository.deleteTranscriptForTrack(drillId, speedMode)
-                }
+                // 古いキャッシュ・途中キャンセル欠損データをクリアしてから新規解析
+                repository.deleteTranscriptForTrack(drillId, speedMode)
 
-                repository.transcribeAndCacheTrack(mapping, spec) { idx, startMs, endMs, text, total ->
+                val summary = repository.transcribeAndCacheTrack(mapping, spec) { idx, startMs, endMs, text, total ->
                     repository.insertTranscriptSegment(
                         drillId = drillId,
                         speedMode = speedMode,
@@ -103,11 +115,34 @@ class TranscriptionCoordinator(
                         it.copy(
                             processedSegments = idx + 1,
                             totalSegments = total,
+                            coveredEndMs = maxOf(it.coveredEndMs, endMs),
                         )
                     }
                 }
 
-                _state.update { it.copy(isRunning = false, errorMessage = null) }
+                // キャンセルされず最後まで完走した場合のみ完了メタを保存
+                repository.saveTranscriptCoverage(
+                    drillId = drillId,
+                    speedMode = speedMode,
+                    meta = TranscriptCoverageMeta(
+                        modelTag = "${spec.id}$expectedSuffix",
+                        decodedDurationMs = summary.decodedDurationMs,
+                        expectedDurationMs = summary.expectedDurationMs,
+                        savedSegments = summary.savedSegments,
+                    ),
+                )
+
+                _state.update {
+                    it.copy(
+                        isRunning = false,
+                        processedSegments = summary.savedSegments,
+                        totalSegments = summary.totalChunks,
+                        decodedDurationMs = summary.decodedDurationMs,
+                        expectedDurationMs = summary.expectedDurationMs,
+                        coveredEndMs = summary.coveredEndMs,
+                        errorMessage = null,
+                    )
+                }
             } catch (_: CancellationException) {
                 _state.update { it.copy(isRunning = false) }
             } catch (e: Exception) {

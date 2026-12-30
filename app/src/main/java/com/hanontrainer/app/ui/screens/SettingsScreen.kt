@@ -14,14 +14,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -34,8 +37,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hanontrainer.app.data.asr.AsrModelSpec
+import com.hanontrainer.app.data.asr.BatchTranscriptionState
 import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.ui.AccentPackUiState
+import com.hanontrainer.app.ui.AsrModelUiState
 import com.hanontrainer.app.ui.ImportUiState
 import com.hanontrainer.app.ui.theme.EmeraldGood
 import com.hanontrainer.app.ui.theme.RosePoor
@@ -43,12 +49,21 @@ import com.hanontrainer.app.ui.theme.RosePoor
 @Composable
 fun SettingsScreen(
     mappedAudioCount: Int,
+    transcribedCount: Int,
     importState: ImportUiState,
     accentPackState: AccentPackUiState,
+    asrModelState: AsrModelUiState,
+    batchTranscriptionState: BatchTranscriptionState,
     rotationEnabled: Boolean,
     pauseSeconds: Float,
     onImportZipClick: () -> Unit,
     onImportFolderClick: () -> Unit,
+    onSelectAsrModel: (AsrModelSpec) -> Unit,
+    onDownloadAsrModel: (AsrModelSpec) -> Unit,
+    onDeleteAsrModel: (AsrModelSpec) -> Unit,
+    onStartBatchTranscription: () -> Unit,
+    onCancelBatchTranscription: () -> Unit,
+    onClearTranscriptsClick: () -> Unit,
     onDownloadAccentPackClick: () -> Unit,
     onDeleteAccentPackClick: () -> Unit,
     onSetRotationEnabled: (Boolean) -> Unit,
@@ -56,6 +71,8 @@ fun SettingsScreen(
     onClearAudioClick: () -> Unit,
     onClearProgressClick: () -> Unit,
 ) {
+    val selectedSpec = AsrModelSpec.fromId(asrModelState.selectedModelId)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -64,6 +81,167 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("音声管理・設定", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+        // オンデバイス英語 ASR（sherpa-onnx Whisper int8）モデル管理 & 一括事前解析
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "オンデバイス自動文字起こし（Whisper・無料・オフライン）",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "公式MP3から端末内で直接英文を自動文字起こし＆タイムスタンプ同期します（APK非同梱・書籍本文ゼロ・Room DBキャッシュ保存）。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AsrModelSpec.entries.forEach { spec ->
+                        val installed = spec.id in asrModelState.installedModelIds
+                        FilterChip(
+                            selected = selectedSpec == spec,
+                            onClick = { onSelectAsrModel(spec) },
+                            label = {
+                                Text(
+                                    text = buildString {
+                                        append(if (spec == AsrModelSpec.WHISPER_TINY_EN) "tiny.en (104MB)" else "base.en (161MB)")
+                                        if (installed) append(" ✓")
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Text(
+                    text = selectedSpec.description,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                if (asrModelState.isDownloading) {
+                    val fraction = asrModelState.progress?.fraction
+                    if (fraction != null) {
+                        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    val p = asrModelState.progress
+                    Text(
+                        text = buildString {
+                            append(p?.phase ?: "ダウンロード中…")
+                            if (p != null && p.totalBytes > 0L) {
+                                append(" (%.1f / %.1f MB)".format(p.bytesRead / 1_048_576f, p.totalBytes / 1_048_576f))
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                asrModelState.statusMessage?.let { msg ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = EmeraldGood.copy(alpha = 0.14f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(msg, color = EmeraldGood, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+                    }
+                }
+
+                asrModelState.errorMessage?.let { err ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = RosePoor.copy(alpha = 0.15f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(err, color = RosePoor, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onDownloadAsrModel(selectedSpec) },
+                        enabled = !asrModelState.isDownloading,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (selectedSpec.id in asrModelState.installedModelIds) "再検証/再取得" else "モデル取得")
+                    }
+                    if (selectedSpec.id in asrModelState.installedModelIds) {
+                        OutlinedButton(
+                            onClick = { onDeleteAsrModel(selectedSpec) },
+                            enabled = !asrModelState.isDownloading,
+                        ) {
+                            Text("削除", color = RosePoor)
+                        }
+                    }
+                }
+
+                HorizontalDivider()
+                Text(
+                    text = "解析キャッシュ: $transcribedCount / $mappedAudioCount トラック完了",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (mappedAudioCount > 0 && transcribedCount >= mappedAudioCount) EmeraldGood else MaterialTheme.colorScheme.onSurface,
+                )
+
+                if (batchTranscriptionState.isRunning) {
+                    val f = if (batchTranscriptionState.totalTracks > 0) {
+                        batchTranscriptionState.completedTracks.toFloat() / batchTranscriptionState.totalTracks.toFloat()
+                    } else null
+                    if (f != null) {
+                        LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    Text(
+                        text = "一括解析中: ${batchTranscriptionState.completedTracks} / ${batchTranscriptionState.totalTracks} (${batchTranscriptionState.currentDrillCode})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    OutlinedButton(
+                        onClick = onCancelBatchTranscription,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Rounded.Stop, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("一括解析をキャンセル")
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onStartBatchTranscription,
+                            enabled = asrModelState.isSelectedInstalled && mappedAudioCount > 0,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Rounded.AutoStories, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("未解析をまとめて事前解析")
+                        }
+                        if (transcribedCount > 0) {
+                            OutlinedButton(onClick = onClearTranscriptsClick) {
+                                Text("全消去", color = RosePoor, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+
+                batchTranscriptionState.finishedMessage?.let { msg ->
+                    Text(msg, style = MaterialTheme.typography.labelSmall, color = EmeraldGood)
+                }
+                batchTranscriptionState.errorMessage?.let { err ->
+                    Text(err, style = MaterialTheme.typography.labelSmall, color = RosePoor)
+                }
+            }
+        }
 
         // US公式音声マッピング
         Card(
@@ -146,7 +324,7 @@ fun SettingsScreen(
             }
         }
 
-        // Phase 3: UK / AU 4話者オリジナル類題パック（1タップ取得）
+        // UK / AU 4話者オリジナル類題パック（1タップ取得）
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),

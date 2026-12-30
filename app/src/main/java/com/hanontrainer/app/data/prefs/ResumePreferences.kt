@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.hanontrainer.app.domain.model.ResumePoint
 import com.hanontrainer.app.domain.model.SpeedMode
+import com.hanontrainer.app.domain.model.TextDisplayMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -25,6 +26,8 @@ class ResumePreferences(private val context: Context) {
         val ROTATION_ENABLED = booleanPreferencesKey("rotation_enabled")
         val ROTATION_PAUSE_SECONDS = floatPreferencesKey("rotation_pause_seconds")
         val OPEN_BOOK_MODE = booleanPreferencesKey("open_book_mode")
+        val TEXT_DISPLAY_MODE = stringPreferencesKey("text_display_mode")
+        val SELECTED_ASR_MODEL = stringPreferencesKey("selected_asr_model")
     }
 
     val resumePointFlow: Flow<ResumePoint?> = context.resumeDataStore.data.map { prefs ->
@@ -48,8 +51,18 @@ class ResumePreferences(private val context: Context) {
         (prefs[Keys.ROTATION_PAUSE_SECONDS] ?: 1.5f).coerceIn(0f, 10f)
     }
 
-    val openBookModeFlow: Flow<Boolean> = context.resumeDataStore.data.map { prefs ->
-        prefs[Keys.OPEN_BOOK_MODE] ?: false
+    // デフォルト＝文章ON（OPEN）
+    val textDisplayModeFlow: Flow<TextDisplayMode> = context.resumeDataStore.data.map { prefs ->
+        val raw = prefs[Keys.TEXT_DISPLAY_MODE]
+        if (raw != null) {
+            runCatching { TextDisplayMode.valueOf(raw) }.getOrDefault(TextDisplayMode.OPEN)
+        } else {
+            TextDisplayMode.OPEN
+        }
+    }
+
+    val selectedAsrModelFlow: Flow<String> = context.resumeDataStore.data.map { prefs ->
+        prefs[Keys.SELECTED_ASR_MODEL] ?: "whisper-tiny.en"
     }
 
     suspend fun saveResumePoint(
@@ -80,9 +93,16 @@ class ResumePreferences(private val context: Context) {
         }
     }
 
-    suspend fun saveOpenBookMode(enabled: Boolean) {
+    suspend fun saveTextDisplayMode(mode: TextDisplayMode) {
         context.resumeDataStore.edit { prefs ->
-            prefs[Keys.OPEN_BOOK_MODE] = enabled
+            prefs[Keys.TEXT_DISPLAY_MODE] = mode.name
+            prefs[Keys.OPEN_BOOK_MODE] = (mode == TextDisplayMode.OPEN)
+        }
+    }
+
+    suspend fun saveSelectedAsrModel(modelId: String) {
+        context.resumeDataStore.edit { prefs ->
+            prefs[Keys.SELECTED_ASR_MODEL] = modelId
         }
     }
 

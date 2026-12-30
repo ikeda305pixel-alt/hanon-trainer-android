@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +26,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,7 +63,10 @@ fun DrillListScreen(
     audioMappings: Map<Pair<String, SpeedMode>, AudioMappingEntity>,
     progressMap: Map<String, DrillProgressSnapshot>,
     allPins: List<StumblePinEntity>,
+    transcribedTrackKeys: Set<Pair<String, SpeedMode>>,
+    isAsrModelInstalled: Boolean,
     onPlayDrill: (drillId: String, mode: SpeedMode) -> Unit,
+    onBatchTranscribeUnit: (unitNumber: Int) -> Unit,
 ) {
     var selectedPart by remember { mutableStateOf<HanonPart?>(null) }
     var selectedFilter by remember { mutableStateOf(DrillFilter.ALL) }
@@ -90,7 +92,6 @@ fun DrillListScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Part 切替チップ
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -112,7 +113,6 @@ fun DrillListScreen(
             }
         }
 
-        // 状態フィルタチップ
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -151,6 +151,12 @@ fun DrillListScreen(
             ) {
                 items(visibleUnits, key = { it.first.unitNumber }) { (unit, drills) ->
                     val expanded = expandedUnits[unit.unitNumber] ?: (selectedFilter != DrillFilter.ALL)
+                    val unitKeys = drills.flatMap { d ->
+                        HanonCatalog.availableSpeedModes(d).map { m -> d.id to m }
+                    }
+                    val unitAudioCount = unitKeys.count { it in audioMappings.keys }
+                    val unitTranscribedCount = unitKeys.count { it in transcribedTrackKeys }
+
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -167,7 +173,7 @@ fun DrillListScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Unit ${unit.unitNumber}  (${drills.size}ドリル)",
+                                        text = "Unit ${unit.unitNumber}  (${drills.size}ドリル・文字済 $unitTranscribedCount/$unitAudioCount)",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.Bold,
@@ -177,6 +183,15 @@ fun DrillListScreen(
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                     )
+                                }
+                                if (isAsrModelInstalled && unitAudioCount > unitTranscribedCount) {
+                                    OutlinedButton(
+                                        onClick = { onBatchTranscribeUnit(unit.unitNumber) },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.height(30.dp).padding(end = 4.dp),
+                                    ) {
+                                        Text("事前解析", style = MaterialTheme.typography.labelSmall)
+                                    }
                                 }
                                 Icon(
                                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -195,6 +210,9 @@ fun DrillListScreen(
                                             hasSlow = audioMappings.containsKey(drill.id to SpeedMode.SLOW),
                                             hasNatural = audioMappings.containsKey(drill.id to SpeedMode.NATURAL),
                                             hasStandard = audioMappings.containsKey(drill.id to SpeedMode.STANDARD),
+                                            isSlowTranscribed = (drill.id to SpeedMode.SLOW) in transcribedTrackKeys,
+                                            isNaturalTranscribed = (drill.id to SpeedMode.NATURAL) in transcribedTrackKeys,
+                                            isStandardTranscribed = (drill.id to SpeedMode.STANDARD) in transcribedTrackKeys,
                                             onPlayDrill = onPlayDrill,
                                         )
                                     }
@@ -216,6 +234,9 @@ private fun DrillRow(
     hasSlow: Boolean,
     hasNatural: Boolean,
     hasStandard: Boolean,
+    isSlowTranscribed: Boolean,
+    isNaturalTranscribed: Boolean,
+    isStandardTranscribed: Boolean,
     onPlayDrill: (drillId: String, mode: SpeedMode) -> Unit,
 ) {
     val rating = progress?.rating ?: DrillRating.NONE
@@ -281,7 +302,7 @@ private fun DrillRow(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier.height(32.dp),
                     ) {
-                        Text("slow", style = MaterialTheme.typography.labelSmall)
+                        Text(if (isSlowTranscribed) "slow✓" else "slow", style = MaterialTheme.typography.labelSmall)
                     }
                     FilledTonalButton(
                         onClick = { onPlayDrill(drill.id, SpeedMode.NATURAL) },
@@ -289,7 +310,7 @@ private fun DrillRow(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier.height(32.dp),
                     ) {
-                        Text("natural", style = MaterialTheme.typography.labelSmall)
+                        Text(if (isNaturalTranscribed) "natural✓" else "natural", style = MaterialTheme.typography.labelSmall)
                     }
                 } else {
                     FilledTonalButton(
@@ -298,7 +319,7 @@ private fun DrillRow(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                         modifier = Modifier.height(32.dp),
                     ) {
-                        Text("再生", style = MaterialTheme.typography.labelSmall)
+                        Text(if (isStandardTranscribed) "再生✓" else "再生", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }

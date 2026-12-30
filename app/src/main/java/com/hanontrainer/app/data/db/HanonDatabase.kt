@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AudioMappingEntity::class,
         DrillProgressEntity::class,
         StumblePinEntity::class,
+        TranscriptSegmentEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class HanonDatabase : RoomDatabase() {
@@ -32,6 +33,30 @@ abstract class HanonDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `transcript_segments` (
+                      `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                      `drillId` TEXT NOT NULL,
+                      `speedMode` TEXT NOT NULL,
+                      `segmentIndex` INTEGER NOT NULL,
+                      `startMs` INTEGER NOT NULL,
+                      `endMs` INTEGER NOT NULL,
+                      `text` TEXT NOT NULL,
+                      `isEdited` INTEGER NOT NULL,
+                      `modelId` TEXT NOT NULL,
+                      `updatedAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_transcript_segments_drillId_speedMode` ON `transcript_segments` (`drillId`, `speedMode`)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): HanonDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -39,7 +64,7 @@ abstract class HanonDatabase : RoomDatabase() {
                     HanonDatabase::class.java,
                     "hanon_trainer.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

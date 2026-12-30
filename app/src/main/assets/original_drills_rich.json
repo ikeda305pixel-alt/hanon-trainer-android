@@ -1,0 +1,1318 @@
+{
+  "version": "1",
+  "title": "Hanon-Style Original Drills Rich Catalog (Unit 0-19)",
+  "copyright_notice": "All drill scripts in this pack are 100% original sentences generated strictly for grammar pattern practice. No copyrighted book text or official audio is included.",
+  "drills": [
+    {
+      "id": "U0_P1",
+      "unit_number": 0,
+      "pattern_index": 1,
+      "title": "Parts of Speech & Slots",
+      "grammar_focus": "S + V + O / C / M の見分け",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "LINKING_REDUCTION"
+      ],
+      "model": "Small boats cross the bay every hour.",
+      "model_ja": "小さな船が毎時その湾を渡ります。",
+      "items": [
+        {
+          "cue": "Identify the core subject and verb.",
+          "cue_ja": "主語（S）と動詞（V）を言ってください。",
+          "answer": "Small boats cross.",
+          "answer_ja": "小さな船が（S）渡る（V）。"
+        },
+        {
+          "cue": "Add the object after the verb.",
+          "cue_ja": "動詞の後ろに目的語（O）を足してください。",
+          "answer": "Small boats cross the bay.",
+          "answer_ja": "小さな船がその湾を渡る。"
+        },
+        {
+          "cue": "Add the time modifier at the end.",
+          "cue_ja": "文末に時の修飾語（M）を足してください。",
+          "answer": "Small boats cross the bay every hour.",
+          "answer_ja": "小さな船が毎時その湾を渡ります。"
+        }
+      ]
+    },
+    {
+      "id": "U0_P2",
+      "unit_number": 0,
+      "pattern_index": 2,
+      "title": "Linking & Weak Forms",
+      "grammar_focus": "子音＋母音の連結 / 機能語の弱形",
+      "tags": [
+        "LINKING_REDUCTION"
+      ],
+      "model": "Pick it up and put it on the table.",
+      "model_ja": "それを拾ってテーブルの上に置いてください。",
+      "items": [
+        {
+          "cue": "Link pick-it-up as one smooth beat.",
+          "cue_ja": "pick it up を切らずに1つの塊で繋げて言ってください。",
+          "answer": "Pick it up.",
+          "answer_ja": "それを拾って（ピキラップ）。"
+        },
+        {
+          "cue": "Reduce and and of as weak forms.",
+          "cue_ja": "機能語（and / a）を弱く短く添えて言ってください。",
+          "answer": "A cup of tea and a slice of toast.",
+          "answer_ja": "一杯のお茶と一枚のトースト。"
+        },
+        {
+          "cue": "Say the full linked phrase naturally.",
+          "cue_ja": "連結と弱形を意識して全文を滑らかに言ってください。",
+          "answer": "Pick it up and put it on the table.",
+          "answer_ja": "それを拾ってテーブルの上に置いてください。"
+        }
+      ]
+    },
+    {
+      "id": "U1_P1",
+      "unit_number": 1,
+      "pattern_index": 1,
+      "title": "SV Present Habitual",
+      "grammar_focus": "S + V (+ M) daily routines",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "PRESENT_PAST"
+      ],
+      "model": "The local ferry leaves at seven every morning.",
+      "model_ja": "その地域のフェリーは毎朝7時に出発します。",
+      "items": [
+        {
+          "cue": "Say it with the early train.",
+          "cue_ja": "the early train を使って言ってください。",
+          "answer": "The early train leaves at seven every morning.",
+          "answer_ja": "その始発列車は毎朝7時に出発します。"
+        },
+        {
+          "cue": "Say it with arrives.",
+          "cue_ja": "arrives を使って言ってください。",
+          "answer": "The early train arrives at seven every morning.",
+          "answer_ja": "その始発列車は毎朝7時に到着します。"
+        },
+        {
+          "cue": "Say it as a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Does the early train arrive at seven every morning?",
+          "answer_ja": "その始発列車は毎朝7時に到着しますか？"
+        }
+      ]
+    },
+    {
+      "id": "U1_P2",
+      "unit_number": 1,
+      "pattern_index": 2,
+      "title": "SV Present Negative & Inversion",
+      "grammar_focus": "Aux + S + V?",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "PRESENT_PAST"
+      ],
+      "model": "Maya runs along the riverbank on Sundays.",
+      "model_ja": "マヤは日曜日に川岸を走ります。",
+      "items": [
+        {
+          "cue": "Say it with Ken.",
+          "cue_ja": "Ken を使って言ってください。",
+          "answer": "Ken runs along the riverbank on Sundays.",
+          "answer_ja": "ケンは日曜日に川岸を走ります。"
+        },
+        {
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "Ken doesn't run along the riverbank on Sundays.",
+          "answer_ja": "ケンは日曜日に川岸を走りません。"
+        },
+        {
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Does Ken run along the riverbank on Sundays?",
+          "answer_ja": "ケンは日曜日に川岸を走りますか？"
+        }
+      ]
+    },
+    {
+      "id": "U2_P1",
+      "unit_number": 2,
+      "pattern_index": 1,
+      "title": "SVC Past Linking Verbs",
+      "grammar_focus": "S + was/were/became + C",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "PRESENT_PAST"
+      ],
+      "model": "The harbor café was quiet after lunch.",
+      "model_ja": "港のカフェは昼食後、静かでした。",
+      "items": [
+        {
+          "cue": "Say it with crowded.",
+          "cue_ja": "crowded を使って言ってください。",
+          "answer": "The harbor café was crowded after lunch.",
+          "answer_ja": "港のカフェは昼食後、混んでいました。"
+        },
+        {
+          "cue": "Say it with the small bookstores.",
+          "cue_ja": "the small bookstores を使って言ってください。",
+          "answer": "The small bookstores were crowded after lunch.",
+          "answer_ja": "その小さな書店は昼食後、混んでいました。"
+        },
+        {
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Were the small bookstores crowded after lunch?",
+          "answer_ja": "その小さな書店は昼食後、混んでいましたか？"
+        }
+      ]
+    },
+    {
+      "id": "U2_P2",
+      "unit_number": 2,
+      "pattern_index": 2,
+      "title": "SVC Sensory Verbs",
+      "grammar_focus": "S + look/sound/feel + Adj",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "PRESENT_PAST"
+      ],
+      "model": "Your new plan sounds very realistic.",
+      "model_ja": "あなたの新しい計画はとても現実的に聞こえます。",
+      "items": [
+        {
+          "cue": "Say it in the past tense.",
+          "cue_ja": "過去形にしてください。",
+          "answer": "Your new plan sounded very realistic.",
+          "answer_ja": "あなたの新しい計画はとても現実的に聞こえました。"
+        },
+        {
+          "cue": "Say it with practical.",
+          "cue_ja": "practical を使って言ってください。",
+          "answer": "Your new plan sounded very practical.",
+          "answer_ja": "あなたの新しい計画はとても実用的に聞こえました。"
+        },
+        {
+          "cue": "Make it negative in the past.",
+          "cue_ja": "過去の否定文にしてください。",
+          "answer": "Your new plan didn't sound very practical.",
+          "answer_ja": "あなたの新しい計画はあまり実用的に聞こえませんでした。"
+        }
+      ]
+    },
+    {
+      "id": "U3_P1",
+      "unit_number": 3,
+      "pattern_index": 1,
+      "title": "SVO Present Progressive",
+      "grammar_focus": "S + be + V-ing + O",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "PROGRESSIVE"
+      ],
+      "model": "Our designer is revising the menu layout right now.",
+      "model_ja": "私たちのデザイナーは今、メニューのレイアウトを修正中です。",
+      "items": [
+        {
+          "cue": "Say it with checking.",
+          "cue_ja": "checking を使って言ってください。",
+          "answer": "Our designer is checking the menu layout right now.",
+          "answer_ja": "私たちのデザイナーは今、メニューのレイアウトを確認中です。"
+        },
+        {
+          "cue": "Say it with the editors.",
+          "cue_ja": "the editors を使って言ってください。",
+          "answer": "The editors are checking the menu layout right now.",
+          "answer_ja": "編集者たちは今、メニューのレイアウトを確認中です。"
+        },
+        {
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Are the editors checking the menu layout right now?",
+          "answer_ja": "編集者たちは今、メニューのレイアウトを確認中ですか？"
+        }
+      ]
+    },
+    {
+      "id": "U3_P2",
+      "unit_number": 3,
+      "pattern_index": 2,
+      "title": "SVO Modal Auxiliaries",
+      "grammar_focus": "S + can/should/must + V + O",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "PROGRESSIVE"
+      ],
+      "model": "We should confirm the seating chart before Friday.",
+      "model_ja": "私たちは金曜日までに座席表を確認すべきです。",
+      "items": [
+        {
+          "cue": "Say it with might.",
+          "cue_ja": "might を使って言ってください。",
+          "answer": "We might confirm the seating chart before Friday.",
+          "answer_ja": "私たちは金曜日までに座席表を確認するかもしれません。"
+        },
+        {
+          "cue": "Say it with update.",
+          "cue_ja": "update を使って言ってください。",
+          "answer": "We might update the seating chart before Friday.",
+          "answer_ja": "私たちは金曜日までに座席表を更新するかもしれません。"
+        },
+        {
+          "cue": "Make it a question with should.",
+          "cue_ja": "should で疑問文にしてください。",
+          "answer": "Should we update the seating chart before Friday?",
+          "answer_ja": "私たちは金曜日までに座席表を更新すべきですか？"
+        }
+      ]
+    },
+    {
+      "id": "U4_P1",
+      "unit_number": 4,
+      "pattern_index": 1,
+      "title": "SVOO Double Object",
+      "grammar_focus": "S + V + IO + DO",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "LINKING_REDUCTION"
+      ],
+      "model": "Liam sent his colleague a concise summary.",
+      "model_ja": "リアムは同僚に簡潔な要約を送りました。",
+      "items": [
+        {
+          "cue": "Say it with handed.",
+          "cue_ja": "handed を使って言ってください。",
+          "answer": "Liam handed his colleague a concise summary.",
+          "answer_ja": "リアムは同僚に簡潔な要約を手渡しました。"
+        },
+        {
+          "cue": "Say it with the client.",
+          "cue_ja": "the client を使って言ってください。",
+          "answer": "Liam handed the client a concise summary.",
+          "answer_ja": "リアムはクライアントに簡潔な要約を手渡しました。"
+        },
+        {
+          "cue": "Say it with a revised schedule.",
+          "cue_ja": "a revised schedule を使って言ってください。",
+          "answer": "Liam handed the client a revised schedule.",
+          "answer_ja": "リアムはクライアントに修正済みの予定表を手渡しました。"
+        }
+      ]
+    },
+    {
+      "id": "U4_P2",
+      "unit_number": 4,
+      "pattern_index": 2,
+      "title": "SVOO Request & Negative",
+      "grammar_focus": "Could you + V + IO + DO?",
+      "tags": [
+        "CLAUSE_VALENCY",
+        "LINKING_REDUCTION"
+      ],
+      "model": "Nora lent me her spare charger.",
+      "model_ja": "ノラは私に予備の充電器を貸してくれました。",
+      "items": [
+        {
+          "cue": "Say it with a travel adapter.",
+          "cue_ja": "a travel adapter を使って言ってください。",
+          "answer": "Nora lent me her travel adapter.",
+          "answer_ja": "ノラは私に旅行用変換プラグを貸してくれました。"
+        },
+        {
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "Nora didn't lend me her travel adapter.",
+          "answer_ja": "ノラは私に旅行用変換プラグを貸してくれませんでした。"
+        },
+        {
+          "cue": "Turn it into a polite request.",
+          "cue_ja": "丁寧な依頼文にしてください。",
+          "answer": "Could Nora lend me her travel adapter?",
+          "answer_ja": "ノラに旅行用変換プラグを借りられますか？"
+        }
+      ]
+    },
+    {
+      "id": "U5_P1",
+      "unit_number": 5,
+      "pattern_index": 1,
+      "title": "SVOC Keep / Leave / Find",
+      "grammar_focus": "S + V + O + C(Adj)",
+      "tags": [
+        "CLAUSE_VALENCY"
+      ],
+      "model": "Please keep the meeting notes brief.",
+      "model_ja": "会議のメモは簡潔に保ってください。",
+      "items": [
+        {
+          "cue": "Say it with the hallway clear.",
+          "cue_ja": "the hallway clear を使って言ってください。",
+          "answer": "Please keep the hallway clear.",
+          "answer_ja": "廊下は物を置かず空けておいてください。"
+        },
+        {
+          "cue": "Say it with the windows open.",
+          "cue_ja": "the windows open を使って言ってください。",
+          "answer": "Please keep the windows open.",
+          "answer_ja": "窓は開けたままにしておいてください。"
+        },
+        {
+          "cue": "Start with she always keeps.",
+          "cue_ja": "she always keeps で始めてください。",
+          "answer": "She always keeps the windows open.",
+          "answer_ja": "彼女はいつも窓を開けたままにしています。"
+        }
+      ]
+    },
+    {
+      "id": "U5_P2",
+      "unit_number": 5,
+      "pattern_index": 2,
+      "title": "SVOC Make / Call / Consider",
+      "grammar_focus": "S + make + O + Adj/N",
+      "tags": [
+        "CLAUSE_VALENCY"
+      ],
+      "model": "Clear signage makes the station easy to navigate.",
+      "model_ja": "分かりやすい案内表示は駅を歩きやすくします。",
+      "items": [
+        {
+          "cue": "Say it with safer.",
+          "cue_ja": "safer を使って言ってください。",
+          "answer": "Clear signage makes the station safer to navigate.",
+          "answer_ja": "分かりやすい案内表示は駅をより安全に歩けるようにします。"
+        },
+        {
+          "cue": "Say it with the trail.",
+          "cue_ja": "the trail を使って言ってください。",
+          "answer": "Clear signage makes the trail safer to navigate.",
+          "answer_ja": "分かりやすい案内表示はその登山道をより安全に歩けるようにします。"
+        },
+        {
+          "cue": "Say it in the past tense.",
+          "cue_ja": "過去形にしてください。",
+          "answer": "Clear signage made the trail safer to navigate.",
+          "answer_ja": "分かりやすい案内表示はその登山道をより安全に歩けるようにしました。"
+        }
+      ]
+    },
+    {
+      "id": "U6_P1",
+      "unit_number": 6,
+      "pattern_index": 1,
+      "title": "Wh-Subject Questions",
+      "grammar_focus": "Who/What(S) + V ...",
+      "tags": [
+        "WH_MOVEMENT",
+        "AUX_INVERSION"
+      ],
+      "model": "Who manages the weekend workshop?",
+      "model_ja": "誰が週末ワークショップを管理していますか？",
+      "items": [
+        {
+          "cue": "Say it with coordinates.",
+          "cue_ja": "coordinates を使って言ってください。",
+          "answer": "Who coordinates the weekend workshop?",
+          "answer_ja": "誰が週末ワークショップを取りまとめていますか？"
+        },
+        {
+          "cue": "Say it in the past tense.",
+          "cue_ja": "過去形にしてください。",
+          "answer": "Who coordinated the weekend workshop?",
+          "answer_ja": "誰が週末ワークショップを取りまとめましたか？"
+        },
+        {
+          "cue": "Say it with the photography club.",
+          "cue_ja": "the photography club を使って言ってください。",
+          "answer": "Who coordinated the photography club?",
+          "answer_ja": "誰が写真部を取りまとめましたか？"
+        }
+      ]
+    },
+    {
+      "id": "U6_P2",
+      "unit_number": 6,
+      "pattern_index": 2,
+      "title": "Wh-Object Movement",
+      "grammar_focus": "What/Which(O) + Aux + S + V?",
+      "tags": [
+        "WH_MOVEMENT",
+        "AUX_INVERSION"
+      ],
+      "model": "What did you pack for the coast trip?",
+      "model_ja": "海岸旅行のために何を荷造りしましたか？",
+      "items": [
+        {
+          "cue": "Say it with bring.",
+          "cue_ja": "bring を使って言ってください。",
+          "answer": "What did you bring for the coast trip?",
+          "answer_ja": "海岸旅行のために何を持ってきましたか？"
+        },
+        {
+          "cue": "Say it with they.",
+          "cue_ja": "they を使って言ってください。",
+          "answer": "What did they bring for the coast trip?",
+          "answer_ja": "彼らは海岸旅行のために何を持ってきましたか？"
+        },
+        {
+          "cue": "Change to future with will.",
+          "cue_ja": "will で未来形にしてください。",
+          "answer": "What will they bring for the coast trip?",
+          "answer_ja": "彼らは海岸旅行のために何を持っていくでしょうか？"
+        }
+      ]
+    },
+    {
+      "id": "U7_P1",
+      "unit_number": 7,
+      "pattern_index": 1,
+      "title": "Wh-Determiner + Noun",
+      "grammar_focus": "Which/Whose + N + Aux + S + V?",
+      "tags": [
+        "WH_MOVEMENT",
+        "AUX_INVERSION"
+      ],
+      "model": "Which bus stops near the botanical garden?",
+      "model_ja": "どのバスが植物園の近くに停まりますか？",
+      "items": [
+        {
+          "cue": "Say it with tram.",
+          "cue_ja": "tram を使って言ってください。",
+          "answer": "Which tram stops near the botanical garden?",
+          "answer_ja": "どの路面電車が植物園の近くに停まりますか？"
+        },
+        {
+          "cue": "Ask which route they take.",
+          "cue_ja": "彼らがどのルートを使うか尋ねてください。",
+          "answer": "Which route do they take?",
+          "answer_ja": "彼らはどのルートを使いますか？"
+        },
+        {
+          "cue": "Put it in the past tense.",
+          "cue_ja": "過去形にしてください。",
+          "answer": "Which route did they take?",
+          "answer_ja": "彼らはどのルートを使いましたか？"
+        }
+      ]
+    },
+    {
+      "id": "U7_P2",
+      "unit_number": 7,
+      "pattern_index": 2,
+      "title": "Wh-Adverbs (How / Where / Why)",
+      "grammar_focus": "How long/far/often + Aux + S + V?",
+      "tags": [
+        "WH_MOVEMENT",
+        "AUX_INVERSION"
+      ],
+      "model": "How often do you visit the neighborhood library?",
+      "model_ja": "どのくらいの頻度で近所の図書館を訪れますか？",
+      "items": [
+        {
+          "cue": "Ask with he.",
+          "cue_ja": "he を使って尋ねてください。",
+          "answer": "How often does he visit the neighborhood library?",
+          "answer_ja": "彼はどのくらいの頻度で近所の図書館を訪れますか？"
+        },
+        {
+          "cue": "Change to when.",
+          "cue_ja": "when に変えてください。",
+          "answer": "When does he visit the neighborhood library?",
+          "answer_ja": "彼はいつ近所の図書館を訪れますか？"
+        },
+        {
+          "cue": "Change to why in the past.",
+          "cue_ja": "過去の why 疑問文にしてください。",
+          "answer": "Why did he visit the neighborhood library?",
+          "answer_ja": "彼はなぜ近所の図書館を訪れましたか？"
+        }
+      ]
+    },
+    {
+      "id": "U8_P1",
+      "unit_number": 8,
+      "pattern_index": 1,
+      "title": "Passive Voice Present",
+      "grammar_focus": "S(Patient) + be + V-en",
+      "tags": [
+        "PASSIVE_VOICE",
+        "CLAUSE_VALENCY"
+      ],
+      "model": "These pastries are baked fresh every morning.",
+      "model_ja": "これらのペストリーは毎朝焼きたてです。",
+      "items": [
+        {
+          "cue": "Say it with the bread.",
+          "cue_ja": "the bread を使って言ってください。",
+          "answer": "The bread is baked fresh every morning.",
+          "answer_ja": "そのパンは毎朝焼きたてです。"
+        },
+        {
+          "cue": "Say it with delivered.",
+          "cue_ja": "delivered を使って言ってください。",
+          "answer": "The bread is delivered fresh every morning.",
+          "answer_ja": "そのパンは毎朝新鮮なまま配達されます。"
+        },
+        {
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "The bread isn't delivered fresh every morning.",
+          "answer_ja": "そのパンは毎朝新鮮なまま配達されるわけではありません。"
+        }
+      ]
+    },
+    {
+      "id": "U8_P2",
+      "unit_number": 8,
+      "pattern_index": 2,
+      "title": "Passive Voice Past & By-Phrase",
+      "grammar_focus": "S + was/were + V-en + by A",
+      "tags": [
+        "PASSIVE_VOICE",
+        "CLAUSE_VALENCY"
+      ],
+      "model": "The wooden bridge was repaired by local carpenters.",
+      "model_ja": "その木の橋は地元の職人たちによって修理されました。",
+      "items": [
+        {
+          "cue": "Say it with the stone steps.",
+          "cue_ja": "the stone steps を使って言ってください。",
+          "answer": "The stone steps were repaired by local carpenters.",
+          "answer_ja": "その石段は地元の職人たちによって修理されました。"
+        },
+        {
+          "cue": "Say it with rebuilt.",
+          "cue_ja": "rebuilt を使って言ってください。",
+          "answer": "The stone steps were rebuilt by local carpenters.",
+          "answer_ja": "その石段は地元の職人たちによって作り直されました。"
+        },
+        {
+          "cue": "Say it with volunteers.",
+          "cue_ja": "volunteers を使って言ってください。",
+          "answer": "The stone steps were rebuilt by volunteers.",
+          "answer_ja": "その石段はボランティアたちによって作り直されました。"
+        }
+      ]
+    },
+    {
+      "id": "U9_P1",
+      "unit_number": 9,
+      "pattern_index": 1,
+      "title": "Passive Questions",
+      "grammar_focus": "Is/Was + S + V-en?",
+      "tags": [
+        "PASSIVE_VOICE",
+        "AUX_INVERSION",
+        "WH_MOVEMENT"
+      ],
+      "model": "Is the gallery closed on Mondays?",
+      "model_ja": "そのギャラリーは月曜日に休館ですか？",
+      "items": [
+        {
+          "cue": "Say it with Tuesdays.",
+          "cue_ja": "Tuesdays を使って言ってください。",
+          "answer": "Is the gallery closed on Tuesdays?",
+          "answer_ja": "そのギャラリーは火曜日に休館ですか？"
+        },
+        {
+          "cue": "Say it in the past tense.",
+          "cue_ja": "過去形にしてください。",
+          "answer": "Was the gallery closed on Tuesdays?",
+          "answer_ja": "そのギャラリーは火曜日に休館でしたか？"
+        },
+        {
+          "cue": "Say it with the museum shops.",
+          "cue_ja": "the museum shops を使って言ってください。",
+          "answer": "Were the museum shops closed on Tuesdays?",
+          "answer_ja": "博物館の売店は火曜日に閉店していましたか？"
+        }
+      ]
+    },
+    {
+      "id": "U9_P2",
+      "unit_number": 9,
+      "pattern_index": 2,
+      "title": "Passive with Modals & Wh",
+      "grammar_focus": "Wh + must/can + S + be + V-en?",
+      "tags": [
+        "PASSIVE_VOICE",
+        "AUX_INVERSION",
+        "WH_MOVEMENT"
+      ],
+      "model": "These forms can be submitted online.",
+      "model_ja": "これらの書類はオンラインで提出できます。",
+      "items": [
+        {
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Can these forms be submitted online?",
+          "answer_ja": "これらの書類はオンラインで提出できますか？"
+        },
+        {
+          "cue": "Ask where they can be submitted.",
+          "cue_ja": "どこに提出できるか尋ねてください。",
+          "answer": "Where can these forms be submitted?",
+          "answer_ja": "これらの書類はどこに提出できますか？"
+        },
+        {
+          "cue": "Change can to should.",
+          "cue_ja": "can を should に変えてください。",
+          "answer": "Where should these forms be submitted?",
+          "answer_ja": "これらの書類はどこに提出すべきですか？"
+        }
+      ]
+    },
+    {
+      "id": "U10_P1",
+      "unit_number": 10,
+      "pattern_index": 1,
+      "title": "Present Perfect Continuous Duration",
+      "grammar_focus": "S + have/has + V-en + for/since",
+      "tags": [
+        "PERFECT_CONT",
+        "PROGRESSIVE"
+      ],
+      "model": "Elena has lived near the river for six years.",
+      "model_ja": "エレナは6年間川の近くに住んでいます。",
+      "items": [
+        {
+          "cue": "Say it with since twenty twenty.",
+          "cue_ja": "since twenty twenty を使って言ってください。",
+          "answer": "Elena has lived near the river since twenty twenty.",
+          "answer_ja": "エレナは2020年から川の近くに住んでいます。"
+        },
+        {
+          "cue": "Say it with worked.",
+          "cue_ja": "worked を使って言ってください。",
+          "answer": "Elena has worked near the river since twenty twenty.",
+          "answer_ja": "エレナは2020年から川の近くで働いています。"
+        },
+        {
+          "cue": "Ask how long.",
+          "cue_ja": "How long で尋ねてください。",
+          "answer": "How long has Elena worked near the river?",
+          "answer_ja": "エレナはどのくらい川の近くで働いていますか？"
+        }
+      ]
+    },
+    {
+      "id": "U10_P2",
+      "unit_number": 10,
+      "pattern_index": 2,
+      "title": "Present Perfect Progressive",
+      "grammar_focus": "S + have/has + been + V-ing",
+      "tags": [
+        "PERFECT_CONT",
+        "PROGRESSIVE"
+      ],
+      "model": "They have been rehearsing the chorus all afternoon.",
+      "model_ja": "彼らは午後ずっとコーラスをリハーサルしています。",
+      "items": [
+        {
+          "cue": "Say it with she.",
+          "cue_ja": "she を使って言ってください。",
+          "answer": "She has been rehearsing the chorus all afternoon.",
+          "answer_ja": "彼女は午後ずっとコーラスをリハーサルしています。"
+        },
+        {
+          "cue": "Say it with practicing the violin.",
+          "cue_ja": "practicing the violin を使って言ってください。",
+          "answer": "She has been practicing the violin all afternoon.",
+          "answer_ja": "彼女は午後ずっとバイオリンを練習しています。"
+        },
+        {
+          "cue": "Ask how long.",
+          "cue_ja": "How long で尋ねてください。",
+          "answer": "How long has she been practicing the violin?",
+          "answer_ja": "彼女はどのくらいバイオリンを練習していますか？"
+        }
+      ]
+    },
+    {
+      "id": "U11_P1",
+      "unit_number": 11,
+      "pattern_index": 1,
+      "title": "Present Perfect Result",
+      "grammar_focus": "S + have/has + already/yet + V-en",
+      "tags": [
+        "PERFECT_RESULT_EXP",
+        "PRESENT_PAST"
+      ],
+      "model": "We have already booked the studio room.",
+      "model_ja": "私たちはすでにスタジオの部屋を予約しました。",
+      "items": [
+        {
+          "cue": "Make it a question with yet.",
+          "cue_ja": "yet で疑問文にしてください。",
+          "answer": "Have you booked the studio room yet?",
+          "answer_ja": "もうスタジオの部屋を予約しましたか？"
+        },
+        {
+          "cue": "Make it negative with yet.",
+          "cue_ja": "yet で否定文にしてください。",
+          "answer": "We haven't booked the studio room yet.",
+          "answer_ja": "私たちはまだスタジオの部屋を予約していません。"
+        },
+        {
+          "cue": "Say it with he.",
+          "cue_ja": "he を使って言ってください。",
+          "answer": "He hasn't booked the studio room yet.",
+          "answer_ja": "彼はまだスタジオの部屋を予約していません。"
+        }
+      ]
+    },
+    {
+      "id": "U11_P2",
+      "unit_number": 11,
+      "pattern_index": 2,
+      "title": "Present Perfect Experience",
+      "grammar_focus": "Have you ever + V-en?",
+      "tags": [
+        "PERFECT_RESULT_EXP",
+        "PRESENT_PAST"
+      ],
+      "model": "Have you ever visited a night market in Sydney?",
+      "model_ja": "シドニーのナイトマーケットを訪れたことがありますか？",
+      "items": [
+        {
+          "cue": "Say it with tried.",
+          "cue_ja": "tried を使って言ってください。",
+          "answer": "Have you ever tried street noodles in Sydney?",
+          "answer_ja": "シドニーで屋台の麺を食べたことがありますか？"
+        },
+        {
+          "cue": "Say it with attended a concert.",
+          "cue_ja": "attended a concert を使って言ってください。",
+          "answer": "Have you ever attended a concert in Sydney?",
+          "answer_ja": "シドニーでコンサートに参加したことがありますか？"
+        },
+        {
+          "cue": "Answer negatively with never.",
+          "cue_ja": "never で否定回答してください。",
+          "answer": "I have never attended a concert in Sydney.",
+          "answer_ja": "シドニーでコンサートに参加したことは一度もありません。"
+        }
+      ]
+    },
+    {
+      "id": "U12_P1",
+      "unit_number": 12,
+      "pattern_index": 1,
+      "title": "Imperative & Negative Questions",
+      "grammar_focus": "Don't V ... / Isn't/Didn't + S ...?",
+      "tags": [
+        "IMPERATIVE_TAG_Q",
+        "AUX_INVERSION"
+      ],
+      "model": "Don't leave your ticket on the counter.",
+      "model_ja": "カウンターにチケットを置き忘れないでください。",
+      "items": [
+        {
+          "cue": "Say it with passport.",
+          "cue_ja": "passport を使って言ってください。",
+          "answer": "Don't leave your passport on the counter.",
+          "answer_ja": "カウンターにパスポートを置き忘れないでください。"
+        },
+        {
+          "cue": "Turn it into a gentle reminder with please.",
+          "cue_ja": "please を付けて丁寧な注意にしてください。",
+          "answer": "Please don't leave your passport on the counter.",
+          "answer_ja": "どうかカウンターにパスポートを置き忘れないでください。"
+        },
+        {
+          "cue": "Ask negatively if he forgot it.",
+          "cue_ja": "彼が忘れたのではないかと否定疑問文で尋ねてください。",
+          "answer": "Didn't he forget his passport?",
+          "answer_ja": "彼はパスポートを忘れませんでしたか？"
+        }
+      ]
+    },
+    {
+      "id": "U12_P2",
+      "unit_number": 12,
+      "pattern_index": 2,
+      "title": "Tag Questions Polarity Mirror",
+      "grammar_focus": "S + V ..., Aux(±) + Pron(S)?",
+      "tags": [
+        "IMPERATIVE_TAG_Q",
+        "AUX_INVERSION"
+      ],
+      "model": "The ferry runs on time, doesn't it?",
+      "model_ja": "フェリーは時間通りに運航しますよね？",
+      "items": [
+        {
+          "cue": "Make the main clause negative.",
+          "cue_ja": "主節を否定文にしてください。",
+          "answer": "The ferry doesn't run on time, does it?",
+          "answer_ja": "フェリーは時間通りに運航しませんよね？"
+        },
+        {
+          "cue": "Change to past tense positive.",
+          "cue_ja": "過去の肯定文に変えてください。",
+          "answer": "The ferry ran on time, didn't it?",
+          "answer_ja": "フェリーは時間通りに運航しましたよね？"
+        },
+        {
+          "cue": "Say it with you were late.",
+          "cue_ja": "you were late を使って言ってください。",
+          "answer": "You were late, weren't you?",
+          "answer_ja": "あなたは遅刻しましたよね？"
+        }
+      ]
+    },
+    {
+      "id": "U13_P1",
+      "unit_number": 13,
+      "pattern_index": 1,
+      "title": "Nominal Infinitive as Object",
+      "grammar_focus": "S + want/plan/decide + to V",
+      "tags": [
+        "INF_NOMINAL",
+        "CLAUSE_VALENCY"
+      ],
+      "model": "Owen plans to remodel his home office.",
+      "model_ja": "オーウェンは自宅のオフィスを改装する予定です。",
+      "items": [
+        {
+          "cue": "Say it with hopes.",
+          "cue_ja": "hopes を使って言ってください。",
+          "answer": "Owen hopes to remodel his home office.",
+          "answer_ja": "オーウェンは自宅のオフィスを改装したいと望んでいます。"
+        },
+        {
+          "cue": "Say it with paint the balcony.",
+          "cue_ja": "paint the balcony を使って言ってください。",
+          "answer": "Owen hopes to paint the balcony.",
+          "answer_ja": "オーウェンはバルコニーを塗りたいと望んでいます。"
+        },
+        {
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "Owen doesn't hope to paint the balcony.",
+          "answer_ja": "オーウェンはバルコニーを塗りたいとは思っていません。"
+        }
+      ]
+    },
+    {
+      "id": "U13_P2",
+      "unit_number": 13,
+      "pattern_index": 2,
+      "title": "It-Extraposition Infinitive",
+      "grammar_focus": "It is + Adj + to V",
+      "tags": [
+        "INF_NOMINAL",
+        "CLAUSE_VALENCY"
+      ],
+      "model": "It is helpful to outline your slides early.",
+      "model_ja": "スライドの構成を早めにまとめるのは役立ちます。",
+      "items": [
+        {
+          "cue": "Say it with essential.",
+          "cue_ja": "essential を使って言ってください。",
+          "answer": "It is essential to outline your slides early.",
+          "answer_ja": "スライドの構成を早めにまとめることは必須です。"
+        },
+        {
+          "cue": "Say it with test the microphone.",
+          "cue_ja": "test the microphone を使って言ってください。",
+          "answer": "It is essential to test the microphone early.",
+          "answer_ja": "早めにマイクをテストすることは必須です。"
+        },
+        {
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Is it essential to test the microphone early?",
+          "answer_ja": "早めにマイクをテストすることは必須ですか？"
+        }
+      ]
+    },
+    {
+      "id": "U14_P1",
+      "unit_number": 14,
+      "pattern_index": 1,
+      "title": "Infinitive vs Gerund: Enjoy / Avoid / Finish",
+      "grammar_focus": "S + V + V-ing",
+      "tags": [
+        "INF_VS_GERUND",
+        "INF_NOMINAL"
+      ],
+      "model": "Hannah enjoys sketching coastal cliffs.",
+      "model_ja": "ハンナは海岸の崖をスケッチするのを楽しんでいます。",
+      "items": [
+        {
+          "cue": "Say it with avoids.",
+          "cue_ja": "avoids を使って言ってください。",
+          "answer": "Hannah avoids driving during rush hour.",
+          "answer_ja": "ハンナはラッシュアワーの運転を避けています。"
+        },
+        {
+          "cue": "Say it with finished.",
+          "cue_ja": "finished を使って言ってください。",
+          "answer": "Hannah finished sorting the receipts.",
+          "answer_ja": "ハンナは領収書の整理を終えました。"
+        },
+        {
+          "cue": "Ask if she enjoys gardening.",
+          "cue_ja": "彼女がガーデニングを楽しむか尋ねてください。",
+          "answer": "Does Hannah enjoy gardening?",
+          "answer_ja": "ハンナはガーデニングを楽しみますか？"
+        }
+      ]
+    },
+    {
+      "id": "U14_P2",
+      "unit_number": 14,
+      "pattern_index": 2,
+      "title": "Infinitive vs Gerund Contrast",
+      "grammar_focus": "decide to V vs consider V-ing",
+      "tags": [
+        "INF_VS_GERUND",
+        "INF_NOMINAL"
+      ],
+      "model": "They decided to postpone the picnic.",
+      "model_ja": "彼らはピクニックを延期することに決めました。",
+      "items": [
+        {
+          "cue": "Switch decided to considered.",
+          "cue_ja": "decided を considered に変えてください。",
+          "answer": "They considered postponing the picnic.",
+          "answer_ja": "彼らはピクニックを延期することを検討しました。"
+        },
+        {
+          "cue": "Switch considered to promised.",
+          "cue_ja": "considered を promised に変えてください。",
+          "answer": "They promised to attend the picnic.",
+          "answer_ja": "彼らはピクニックに参加すると約束しました。"
+        },
+        {
+          "cue": "Switch promised to suggested.",
+          "cue_ja": "promised を suggested に変えてください。",
+          "answer": "They suggested moving the picnic indoors.",
+          "answer_ja": "彼らはピクニックを室内へ移すことを提案しました。"
+        }
+      ]
+    },
+    {
+      "id": "U15_P1",
+      "unit_number": 15,
+      "pattern_index": 1,
+      "title": "Adjectival Infinitive Post-Modifier",
+      "grammar_focus": "N + to V (+ O)",
+      "tags": [
+        "INF_ADJECTIVAL"
+      ],
+      "model": "I have three emails to answer before noon.",
+      "model_ja": "正午までに返信すべきメールが3通あります。",
+      "items": [
+        {
+          "cue": "Say it with reports to review.",
+          "cue_ja": "reports to review を使って言ってください。",
+          "answer": "I have three reports to review before noon.",
+          "answer_ja": "正午までに確認すべき報告書が3部あります。"
+        },
+        {
+          "cue": "Say it with a parcel to collect.",
+          "cue_ja": "a parcel to collect を使って言ってください。",
+          "answer": "I have a parcel to collect before noon.",
+          "answer_ja": "正午までに受け取るべき荷物が1つあります。"
+        },
+        {
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "I don't have a parcel to collect before noon.",
+          "answer_ja": "正午までに受け取るべき荷物はありません。"
+        }
+      ]
+    },
+    {
+      "id": "U15_P2",
+      "unit_number": 15,
+      "pattern_index": 2,
+      "title": "Adjectival Infinitive with Preposition",
+      "grammar_focus": "N + to V + Prep",
+      "tags": [
+        "INF_ADJECTIVAL"
+      ],
+      "model": "We finally found a quiet bench to sit on.",
+      "model_ja": "ようやく座れる静かなベンチを見つけました。",
+      "items": [
+        {
+          "cue": "Say it with a pen to write with.",
+          "cue_ja": "a pen to write with を使って言ってください。",
+          "answer": "We finally found a pen to write with.",
+          "answer_ja": "ようやく書くためのペンを見つけました。"
+        },
+        {
+          "cue": "Say it with a topic to talk about.",
+          "cue_ja": "a topic to talk about を使って言ってください。",
+          "answer": "We finally found a topic to talk about.",
+          "answer_ja": "ようやく話すための話題を見つけました。"
+        },
+        {
+          "cue": "Make it a question with do you have.",
+          "cue_ja": "do you have で疑問文にしてください。",
+          "answer": "Do you have a topic to talk about?",
+          "answer_ja": "何か話すための話題はありますか？"
+        }
+      ]
+    },
+    {
+      "id": "U16_P1",
+      "unit_number": 16,
+      "pattern_index": 1,
+      "title": "Adverbial Infinitive: Purpose",
+      "grammar_focus": "S + V ... + to V (in order to)",
+      "tags": [
+        "INF_ADVERBIAL"
+      ],
+      "model": "Ben woke up early to catch the first ferry.",
+      "model_ja": "ベンは始発のフェリーに乗るために早起きしました。",
+      "items": [
+        {
+          "cue": "Say it with to buy fresh herbs.",
+          "cue_ja": "to buy fresh herbs を使って言ってください。",
+          "answer": "Ben woke up early to buy fresh herbs.",
+          "answer_ja": "ベンは新鮮なハーブを買うために早起きしました。"
+        },
+        {
+          "cue": "Say it with to avoid the queue.",
+          "cue_ja": "to avoid the queue を使って言ってください。",
+          "answer": "Ben woke up early to avoid the queue.",
+          "answer_ja": "ベンは行列を避けるために早起きしました。"
+        },
+        {
+          "cue": "Ask why he woke up early.",
+          "cue_ja": "なぜ早起きしたか尋ねてください。",
+          "answer": "Why did Ben wake up early?",
+          "answer_ja": "ベンはなぜ早起きしましたか？"
+        }
+      ]
+    },
+    {
+      "id": "U16_P2",
+      "unit_number": 16,
+      "pattern_index": 2,
+      "title": "Adverbial Infinitive: Emotion & Cause",
+      "grammar_focus": "S + be + Adj + to V",
+      "tags": [
+        "INF_ADVERBIAL"
+      ],
+      "model": "I'm relieved to hear you arrived safely.",
+      "model_ja": "無事到着したと聞いて安心しました。",
+      "items": [
+        {
+          "cue": "Say it with delighted.",
+          "cue_ja": "delighted を使って言ってください。",
+          "answer": "I'm delighted to hear you arrived safely.",
+          "answer_ja": "無事到着したと聞いて大変うれしいです。"
+        },
+        {
+          "cue": "Say it with surprised to see the snow.",
+          "cue_ja": "surprised to see the snow を使って言ってください。",
+          "answer": "I'm surprised to see the snow.",
+          "answer_ja": "雪を見て驚きました。"
+        },
+        {
+          "cue": "Say it with she was.",
+          "cue_ja": "she was を使って言ってください。",
+          "answer": "She was surprised to see the snow.",
+          "answer_ja": "彼女は雪を見て驚きました。"
+        }
+      ]
+    },
+    {
+      "id": "U17_P1",
+      "unit_number": 17,
+      "pattern_index": 1,
+      "title": "Present Participle Post-Modifier",
+      "grammar_focus": "N + V-ing (active)",
+      "tags": [
+        "PARTICIPLE_MOD"
+      ],
+      "model": "The courier holding a blue box is waiting outside.",
+      "model_ja": "青い箱を持っている配達員が外で待っています。",
+      "items": [
+        {
+          "cue": "Say it with carrying two folders.",
+          "cue_ja": "carrying two folders を使って言ってください。",
+          "answer": "The courier carrying two folders is waiting outside.",
+          "answer_ja": "フォルダを2つ運んでいる配達員が外で待っています。"
+        },
+        {
+          "cue": "Say it with wearing a yellow jacket.",
+          "cue_ja": "wearing a yellow jacket を使って言ってください。",
+          "answer": "The courier wearing a yellow jacket is waiting outside.",
+          "answer_ja": "黄色いジャケットを着ている配達員が外で待っています。"
+        },
+        {
+          "cue": "Say it with the volunteers.",
+          "cue_ja": "the volunteers を使って言ってください。",
+          "answer": "The volunteers wearing yellow jackets are waiting outside.",
+          "answer_ja": "黄色いジャケットを着ているボランティアたちが外で待っています。"
+        }
+      ]
+    },
+    {
+      "id": "U17_P2",
+      "unit_number": 17,
+      "pattern_index": 2,
+      "title": "Past Participle Post-Modifier",
+      "grammar_focus": "N + V-en (passive)",
+      "tags": [
+        "PARTICIPLE_MOD"
+      ],
+      "model": "The map drawn by our guide was very clear.",
+      "model_ja": "ガイドが描いた地図はとても分かりやすかったです。",
+      "items": [
+        {
+          "cue": "Say it with posted on the door.",
+          "cue_ja": "posted on the door を使って言ってください。",
+          "answer": "The notice posted on the door was very clear.",
+          "answer_ja": "ドアに貼られた案内はとても分かりやすかったです。"
+        },
+        {
+          "cue": "Say it with written in plain English.",
+          "cue_ja": "written in plain English を使って言ってください。",
+          "answer": "The notice written in plain English was very clear.",
+          "answer_ja": "平易な英語で書かれた案内はとても分かりやすかったです。"
+        },
+        {
+          "cue": "Say it with the instructions.",
+          "cue_ja": "the instructions を使って言ってください。",
+          "answer": "The instructions written in plain English were very clear.",
+          "answer_ja": "平易な英語で書かれた説明書はとても分かりやすかったです。"
+        }
+      ]
+    },
+    {
+      "id": "U18_P1",
+      "unit_number": 18,
+      "pattern_index": 1,
+      "title": "Participle Clause: Simultaneous & Reason",
+      "grammar_focus": "V-ing ..., S + V ...",
+      "tags": [
+        "PARTICIPLE_CLAUSE"
+      ],
+      "model": "Checking the timetable, Tara hurried to platform four.",
+      "model_ja": "時刻表を確認して、タラは4番ホームへ急ぎました。",
+      "items": [
+        {
+          "cue": "Say it with grabbing her umbrella.",
+          "cue_ja": "grabbing her umbrella を使って言ってください。",
+          "answer": "Grabbing her umbrella, Tara hurried to platform four.",
+          "answer_ja": "傘をつかんで、タラは4番ホームへ急ぎました。"
+        },
+        {
+          "cue": "Say it with hearing the announcement.",
+          "cue_ja": "hearing the announcement を使って言ってください。",
+          "answer": "Hearing the announcement, Tara hurried to platform four.",
+          "answer_ja": "アナウンスを聞いて、タラは4番ホームへ急ぎました。"
+        },
+        {
+          "cue": "Say it with feeling tired, he went to bed early.",
+          "cue_ja": "feeling tired, he went to bed early を使って言ってください。",
+          "answer": "Feeling tired, he went to bed early.",
+          "answer_ja": "疲れたので、彼は早めに寝ました。"
+        }
+      ]
+    },
+    {
+      "id": "U18_P2",
+      "unit_number": 18,
+      "pattern_index": 2,
+      "title": "Passive Participle Clause",
+      "grammar_focus": "V-en ..., S + V ...",
+      "tags": [
+        "PARTICIPLE_CLAUSE"
+      ],
+      "model": "Surprised by the sudden gust, they folded the tent.",
+      "model_ja": "突然の突風に驚いて、彼らはテントをたたみました。",
+      "items": [
+        {
+          "cue": "Say it with built in nineteen twenty.",
+          "cue_ja": "built in nineteen twenty を使って言ってください。",
+          "answer": "Built in nineteen twenty, the hall remains sturdy.",
+          "answer_ja": "1920年に建てられて、そのホールは今も頑丈です。"
+        },
+        {
+          "cue": "Say it with located near the park.",
+          "cue_ja": "located near the park を使って言ってください。",
+          "answer": "Located near the park, the café attracts runners.",
+          "answer_ja": "公園の近くにあるため、そのカフェはランナーを惹きつけます。"
+        },
+        {
+          "cue": "Say it with seen from the hilltop.",
+          "cue_ja": "seen from the hilltop を使って言ってください。",
+          "answer": "Seen from the hilltop, the bay looks calm.",
+          "answer_ja": "丘の上から見ると、その湾は穏やかに見えます。"
+        }
+      ]
+    },
+    {
+      "id": "U19_P1",
+      "unit_number": 19,
+      "pattern_index": 1,
+      "title": "Trailing Participle Clause",
+      "grammar_focus": "S + V ..., V-ing ...",
+      "tags": [
+        "PARTICIPLE_CLAUSE",
+        "PERFECT_RESULT_EXP"
+      ],
+      "model": "Tom sat by the window, listening to rain.",
+      "model_ja": "トムは窓辺に座り、雨音を聞いていました。",
+      "items": [
+        {
+          "cue": "Say it with sipping herbal tea.",
+          "cue_ja": "sipping herbal tea を使って言ってください。",
+          "answer": "Tom sat by the window, sipping herbal tea.",
+          "answer_ja": "トムは窓辺に座り、ハーブティーをすすっていました。"
+        },
+        {
+          "cue": "Say it with sketching the skyline.",
+          "cue_ja": "sketching the skyline を使って言ってください。",
+          "answer": "Tom sat by the window, sketching the skyline.",
+          "answer_ja": "トムは窓辺に座り、街並みをスケッチしていました。"
+        },
+        {
+          "cue": "Say it with the lights went out, leaving the room dark.",
+          "cue_ja": "the lights went out, leaving the room dark を使って言ってください。",
+          "answer": "The lights went out, leaving the room dark.",
+          "answer_ja": "明かりが消えて、部屋が暗くなりました。"
+        }
+      ]
+    },
+    {
+      "id": "U19_P2",
+      "unit_number": 19,
+      "pattern_index": 2,
+      "title": "Perfect Participle Clause",
+      "grammar_focus": "Having V-en ..., S + V ...",
+      "tags": [
+        "PARTICIPLE_CLAUSE",
+        "PERFECT_RESULT_EXP"
+      ],
+      "model": "Having packed his bag, Sam double-checked the stove.",
+      "model_ja": "バッグを詰め終えて、サムはコンロを再確認しました。",
+      "items": [
+        {
+          "cue": "Say it with finished the draft.",
+          "cue_ja": "finished the draft を使って言ってください。",
+          "answer": "Having finished the draft, Sam shared the link.",
+          "answer_ja": "下書きを終えて、サムはリンクを共有しました。"
+        },
+        {
+          "cue": "Say it with missed the express train.",
+          "cue_ja": "missed the express train を使って言ってください。",
+          "answer": "Having missed the express train, Sam took the bus.",
+          "answer_ja": "急行列車に乗り遅れて、サムはバスに乗りました。"
+        },
+        {
+          "cue": "Say it with saved enough money.",
+          "cue_ja": "saved enough money を使って言ってください。",
+          "answer": "Having saved enough money, Sam bought a bicycle.",
+          "answer_ja": "十分なお金を貯めて、サムは自転車を買いました。"
+        }
+      ]
+    }
+  ]
+}

@@ -39,3 +39,20 @@ data class StumblePinEntity(
     val note: String,
     val createdAt: Long,
 )
+
+@Entity(
+    tableName = "transcript_segments",
+    indices = [Index(value = ["drillId", "speedMode"])],
+)
+data class TranscriptSegmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val drillId: String,
+    val speedMode: String,
+    val segmentIndex: Int,
+    val startMs: Long,
+    val endMs: Long,
+    val text: String,
+    val isEdited: Boolean = false,
+    val modelId: String,
+    val updatedAt: Long,
+)

@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Button
@@ -34,14 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hanontrainer.app.data.db.StumblePinEntity
 import com.hanontrainer.app.domain.diagnostics.AttentionFocus
 import com.hanontrainer.app.domain.diagnostics.LinguisticKnowledgeBase
 import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.LinguisticTag
 
-/**
- * ホーム画面＆弱点診断画面に表示する「最優先アテンションカード」。
- */
 @Composable
 fun AttentionFocusCard(
     focus: AttentionFocus?,
@@ -119,7 +118,7 @@ fun AttentionFocusCard(
                 )
             } else {
                 Text(
-                    text = "ピンや △/× を記録すると、今もっとも注意を向けるべき弱点を自動抽出します",
+                    text = "英文の「📍つまずいた」や △/× を記録すると、今もっとも注意を向けるべき弱点を自動抽出します",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
                 )
@@ -134,17 +133,15 @@ fun AttentionFocusCard(
     }
 }
 
-/**
- * 最優先弱点タップ時に開く詳細ボトムシート（Canvas図解＋理論メカニズム＋意識チェック＋3行動ボタン）。
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttentionDetailSheet(
     focus: AttentionFocus,
+    allPins: List<StumblePinEntity>,
     hasUsAudio: Boolean,
     hasAccentPack: Boolean,
     onDismiss: () -> Unit,
-    onStartTagTraining: (LinguisticTag) -> Unit,
+    onStartTagTrainingOpenBook: (LinguisticTag) -> Unit,
     onJumpDrill: (String) -> Unit,
     onStartAccentUnit: (Int) -> Unit,
 ) {
@@ -153,6 +150,10 @@ fun AttentionDetailSheet(
         LinguisticKnowledgeBase.explanationFor(focus.summary.tag)
     }
     val recommendedDrill = focus.recommendedDrillId?.let { HanonCatalog.getDrill(it) }
+    val pinnedSentences = remember(allPins, focus.summary.affectedDrillIds) {
+        val affected = focus.summary.affectedDrillIds.toSet()
+        allPins.filter { it.drillId in affected && it.note.isNotBlank() }.take(5)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -190,10 +191,38 @@ fun AttentionDetailSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            // Compose Canvas 4種ベクター図解
+            // つまずいた英文一覧（ピン保存テキスト）
+            if (pinnedSentences.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(Icons.Rounded.PinDrop, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
+                            Text(
+                                text = "最近つまずいた英文（${pinnedSentences.size}件）",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        pinnedSentences.forEach { pin ->
+                            Text(
+                                text = "• “${pin.note}”",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
+
             LinguisticDiagramCard(explanation = explanation)
 
-            // 言語理論メカニズム詳細解説
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -213,7 +242,6 @@ fun AttentionDetailSheet(
                 }
             }
 
-            // 克服のための意識チェックポイント
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "発声時のアテンション（意識チェック）",
@@ -241,10 +269,9 @@ fun AttentionDetailSheet(
 
             Spacer(Modifier.height(4.dp))
 
-            // 3つの即行動ボタン
             Button(
                 onClick = {
-                    onStartTagTraining(focus.summary.tag)
+                    onStartTagTrainingOpenBook(focus.summary.tag)
                     onDismiss()
                 },
                 enabled = hasUsAudio,
@@ -253,7 +280,7 @@ fun AttentionDetailSheet(
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("「${focus.summary.tag.title}」を集中特訓する")
+                Text("文章ON（開本）でこの弱点を集中特訓する")
             }
 
             if (recommendedDrill != null) {

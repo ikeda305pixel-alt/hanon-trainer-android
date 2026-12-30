@@ -34,6 +34,15 @@ jobs:
           echo "name=${VER}" >> "$GITHUB_OUTPUT"
           echo "Detected version: ${VER}"
 
+      - name: Cache sherpa-onnx Android AAR
+        uses: actions/cache@v4
+        with:
+          path: app/libs/sherpa-onnx-2.0.4.aar
+          key: sherpa-onnx-aar-2.0.4
+
+      - name: Fetch sherpa-onnx Android AAR
+        run: bash scripts/fetch_sherpa_aar.sh
+
       - name: Decode fixed signing keystore
         run: |
           echo "${HANON_KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/hanon-fixed.keystore"

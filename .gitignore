@@ -39,3 +39,6 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Prebuilt native AAR (fetched by scripts/fetch_sherpa_aar.sh)
+app/libs/*.aar

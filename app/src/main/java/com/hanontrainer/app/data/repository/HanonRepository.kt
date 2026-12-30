@@ -6,10 +6,16 @@ import com.hanontrainer.app.data.accent.AccentDownloadProgress
 import com.hanontrainer.app.data.accent.AccentPackManager
 import com.hanontrainer.app.data.accent.OriginalDrillCatalog
 import com.hanontrainer.app.data.accent.OriginalDrillScript
+import com.hanontrainer.app.data.asr.AsrModelDownloadProgress
+import com.hanontrainer.app.data.asr.AsrModelManager
+import com.hanontrainer.app.data.asr.AsrModelSpec
+import com.hanontrainer.app.data.asr.SherpaOnnxTranscriber
 import com.hanontrainer.app.data.db.AudioMappingEntity
 import com.hanontrainer.app.data.db.DrillProgressEntity
 import com.hanontrainer.app.data.db.HanonDatabase
 import com.hanontrainer.app.data.db.StumblePinEntity
+import com.hanontrainer.app.data.db.TranscribedTrackKey
+import com.hanontrainer.app.data.db.TranscriptSegmentEntity
 import com.hanontrainer.app.data.importer.ImportProgress
 import com.hanontrainer.app.data.importer.ImportReport
 import com.hanontrainer.app.data.importer.OfficialAudioImporter
@@ -20,17 +26,22 @@ import com.hanontrainer.app.domain.model.DrillRating
 import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.ResumePoint
 import com.hanontrainer.app.domain.model.SpeedMode
+import com.hanontrainer.app.domain.model.TextDisplayMode
+import com.hanontrainer.app.domain.model.TranscriptSegment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.File
 
 class HanonRepository(context: Context) {
 
-    private val dao = HanonDatabase.getInstance(context).hanonDao()
-    private val prefs = ResumePreferences(context)
-    private val importer = OfficialAudioImporter(context)
-    private val accentPackManager = AccentPackManager(context)
-    private val originalDrillCatalog = OriginalDrillCatalog(context)
+    private val appContext = context.applicationContext
+    private val dao = HanonDatabase.getInstance(appContext).hanonDao()
+    private val prefs = ResumePreferences(appContext)
+    private val importer = OfficialAudioImporter(appContext)
+    private val accentPackManager = AccentPackManager(appContext)
+    private val originalDrillCatalog = OriginalDrillCatalog(appContext)
+    private val asrModelManager = AsrModelManager(appContext)
+    private val transcriber = SherpaOnnxTranscriber(appContext, asrModelManager)
 
     val audioMappingsFlow: Flow<Map<Pair<String, SpeedMode>, AudioMappingEntity>> =
         dao.observeAudioMappings().map { list ->
@@ -59,13 +70,107 @@ class HanonRepository(context: Context) {
 
     val allPinsFlow: Flow<List<StumblePinEntity>> = dao.observeAllPins()
 
+    val transcribedTrackKeysFlow: Flow<Set<Pair<String, SpeedMode>>> =
+        dao.observeTranscribedTrackKeys().map { list ->
+            list.mapNotNull { key ->
+                val mode = runCatching { SpeedMode.valueOf(key.speedMode) }.getOrNull() ?: return@mapNotNull null
+                key.drillId to mode
+            }.toSet()
+        }
+
     val resumePointFlow: Flow<ResumePoint?> = prefs.resumePointFlow
 
     val rotationEnabledFlow: Flow<Boolean> = prefs.rotationEnabledFlow
 
     val rotationPauseSecondsFlow: Flow<Float> = prefs.rotationPauseSecondsFlow
 
-    val openBookModeFlow: Flow<Boolean> = prefs.openBookModeFlow
+    val textDisplayModeFlow: Flow<TextDisplayMode> = prefs.textDisplayModeFlow
+
+    val selectedAsrModelFlow: Flow<String> = prefs.selectedAsrModelFlow
+
+    // === Transcript & On-device ASR ===
+
+    fun observeTranscriptSegments(drillId: String, speedMode: SpeedMode): Flow<List<TranscriptSegment>> =
+        dao.observeTranscriptSegments(drillId, speedMode.name).map { list ->
+            list.map { it.toDomain() }
+        }
+
+    suspend fun getTranscriptSegments(drillId: String, speedMode: SpeedMode): List<TranscriptSegment> =
+        dao.getTranscriptSegments(drillId, speedMode.name).map { it.toDomain() }
+
+    suspend fun getTranscribedTrackKeys(): List<TranscribedTrackKey> =
+        dao.getTranscribedTrackKeys()
+
+    suspend fun getAllAudioMappings(): List<AudioMappingEntity> =
+        dao.getAllAudioMappings()
+
+    suspend fun insertTranscriptSegment(
+        drillId: String,
+        speedMode: SpeedMode,
+        segmentIndex: Int,
+        startMs: Long,
+        endMs: Long,
+        text: String,
+        modelId: String,
+    ): Long = dao.insertTranscriptSegment(
+        TranscriptSegmentEntity(
+            drillId = drillId,
+            speedMode = speedMode.name,
+            segmentIndex = segmentIndex,
+            startMs = startMs,
+            endMs = endMs,
+            text = text,
+            isEdited = false,
+            modelId = modelId,
+            updatedAt = System.currentTimeMillis(),
+        )
+    )
+
+    suspend fun deleteTranscriptForTrack(drillId: String, speedMode: SpeedMode) {
+        dao.deleteTranscriptForTrack(drillId, speedMode.name)
+    }
+
+    suspend fun updateTranscriptSegmentText(segmentId: Long, newText: String) {
+        dao.updateTranscriptSegmentText(segmentId, newText.trim(), System.currentTimeMillis())
+    }
+
+    suspend fun clearAllTranscripts() {
+        dao.clearAllTranscripts()
+    }
+
+    fun isAsrModelInstalled(spec: AsrModelSpec): Boolean = asrModelManager.isInstalled(spec)
+
+    fun installedAsrModelIds(): Set<String> = asrModelManager.installedModelIds()
+
+    suspend fun downloadAsrModel(
+        spec: AsrModelSpec,
+        onProgress: (AsrModelDownloadProgress) -> Unit,
+    ) {
+        asrModelManager.downloadModel(spec, onProgress)
+    }
+
+    suspend fun deleteAsrModel(spec: AsrModelSpec) {
+        transcriber.release()
+        asrModelManager.deleteModel(spec)
+    }
+
+    suspend fun transcribeAndCacheTrack(
+        mapping: AudioMappingEntity,
+        spec: AsrModelSpec,
+        onSegmentReady: suspend (
+            index: Int,
+            startMs: Long,
+            endMs: Long,
+            text: String,
+            totalSegments: Int,
+        ) -> Unit,
+    ): Int = transcriber.transcribeTrack(mapping, spec, onSegmentReady)
+
+    suspend fun releaseTranscriber() {
+        transcriber.release()
+    }
+
+    // === Accent Pack & Original Scripts ===
 
     suspend fun downloadAccentPack(onProgress: (AccentDownloadProgress) -> Unit): List<AccentTrack> =
         accentPackManager.downloadAndInstall(onProgress = onProgress)
@@ -82,13 +187,21 @@ class HanonRepository(context: Context) {
     fun findOriginalScriptsForUnit(unitNumber: Int): List<OriginalDrillScript> =
         originalDrillCatalog.findForUnit(unitNumber)
 
+    // === Prefs ===
+
     suspend fun saveRotationSettings(enabled: Boolean, pauseSeconds: Float) {
         prefs.saveRotationSettings(enabled, pauseSeconds)
     }
 
-    suspend fun saveOpenBookMode(enabled: Boolean) {
-        prefs.saveOpenBookMode(enabled)
+    suspend fun saveTextDisplayMode(mode: TextDisplayMode) {
+        prefs.saveTextDisplayMode(mode)
     }
+
+    suspend fun saveSelectedAsrModel(modelId: String) {
+        prefs.saveSelectedAsrModel(modelId)
+    }
+
+    // === Official Audio Import ===
 
     suspend fun importFromZip(
         uri: Uri,
@@ -125,67 +238,74 @@ class HanonRepository(context: Context) {
         return dao.getAudioMappingsForDrill(drillId).firstOrNull()
     }
 
+    // === Progress & Pins ===
+
     suspend fun setDrillRating(drillId: String, rating: DrillRating) {
         val current = dao.getProgress(drillId)
-        val updated = DrillProgressEntity(
-            drillId = drillId,
-            ratingName = rating.name,
-            stumbleCount = current?.stumbleCount ?: 0,
-            playCount = current?.playCount ?: 0,
-            lastPlayedAt = System.currentTimeMillis(),
-            stumbleMemo = current?.stumbleMemo ?: "",
+        dao.upsertProgress(
+            DrillProgressEntity(
+                drillId = drillId,
+                ratingName = rating.name,
+                stumbleCount = current?.stumbleCount ?: 0,
+                playCount = current?.playCount ?: 0,
+                lastPlayedAt = System.currentTimeMillis(),
+                stumbleMemo = current?.stumbleMemo ?: "",
+            )
         )
-        dao.upsertProgress(updated)
     }
 
     suspend fun incrementStumbleCount(drillId: String) {
         val current = dao.getProgress(drillId)
-        val updated = DrillProgressEntity(
-            drillId = drillId,
-            ratingName = current?.ratingName ?: DrillRating.NONE.name,
-            stumbleCount = (current?.stumbleCount ?: 0) + 1,
-            playCount = current?.playCount ?: 0,
-            lastPlayedAt = System.currentTimeMillis(),
-            stumbleMemo = current?.stumbleMemo ?: "",
+        dao.upsertProgress(
+            DrillProgressEntity(
+                drillId = drillId,
+                ratingName = current?.ratingName ?: DrillRating.NONE.name,
+                stumbleCount = (current?.stumbleCount ?: 0) + 1,
+                playCount = current?.playCount ?: 0,
+                lastPlayedAt = System.currentTimeMillis(),
+                stumbleMemo = current?.stumbleMemo ?: "",
+            )
         )
-        dao.upsertProgress(updated)
     }
 
     suspend fun incrementPlayCount(drillId: String) {
         val current = dao.getProgress(drillId)
-        val updated = DrillProgressEntity(
-            drillId = drillId,
-            ratingName = current?.ratingName ?: DrillRating.NONE.name,
-            stumbleCount = current?.stumbleCount ?: 0,
-            playCount = (current?.playCount ?: 0) + 1,
-            lastPlayedAt = System.currentTimeMillis(),
-            stumbleMemo = current?.stumbleMemo ?: "",
+        dao.upsertProgress(
+            DrillProgressEntity(
+                drillId = drillId,
+                ratingName = current?.ratingName ?: DrillRating.NONE.name,
+                stumbleCount = current?.stumbleCount ?: 0,
+                playCount = (current?.playCount ?: 0) + 1,
+                lastPlayedAt = System.currentTimeMillis(),
+                stumbleMemo = current?.stumbleMemo ?: "",
+            )
         )
-        dao.upsertProgress(updated)
     }
 
     suspend fun saveStumbleMemo(drillId: String, memo: String) {
         val current = dao.getProgress(drillId)
-        val updated = DrillProgressEntity(
-            drillId = drillId,
-            ratingName = current?.ratingName ?: DrillRating.NONE.name,
-            stumbleCount = current?.stumbleCount ?: 0,
-            playCount = current?.playCount ?: 0,
-            lastPlayedAt = current?.lastPlayedAt ?: System.currentTimeMillis(),
-            stumbleMemo = memo,
+        dao.upsertProgress(
+            DrillProgressEntity(
+                drillId = drillId,
+                ratingName = current?.ratingName ?: DrillRating.NONE.name,
+                stumbleCount = current?.stumbleCount ?: 0,
+                playCount = current?.playCount ?: 0,
+                lastPlayedAt = current?.lastPlayedAt ?: System.currentTimeMillis(),
+                stumbleMemo = memo,
+            )
         )
-        dao.upsertProgress(updated)
     }
 
     suspend fun addPin(drillId: String, speedMode: SpeedMode, positionMs: Long, note: String = ""): Long {
-        val entity = StumblePinEntity(
-            drillId = drillId,
-            speedMode = speedMode.name,
-            positionMs = positionMs.coerceAtLeast(0L),
-            note = note,
-            createdAt = System.currentTimeMillis(),
+        return dao.insertPin(
+            StumblePinEntity(
+                drillId = drillId,
+                speedMode = speedMode.name,
+                positionMs = positionMs.coerceAtLeast(0L),
+                note = note,
+                createdAt = System.currentTimeMillis(),
+            )
         )
-        return dao.insertPin(entity)
     }
 
     suspend fun deletePin(pinId: Long) {
@@ -215,4 +335,17 @@ class HanonRepository(context: Context) {
         dao.clearPins()
         prefs.clear()
     }
+
+    private fun TranscriptSegmentEntity.toDomain(): TranscriptSegment =
+        TranscriptSegment(
+            id = id,
+            drillId = drillId,
+            speedMode = runCatching { SpeedMode.valueOf(speedMode) }.getOrDefault(SpeedMode.NATURAL),
+            segmentIndex = segmentIndex,
+            startMs = startMs,
+            endMs = endMs,
+            text = text,
+            isEdited = isEdited,
+            modelId = modelId,
+        )
 }

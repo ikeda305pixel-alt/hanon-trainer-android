@@ -56,11 +56,16 @@ fun HanonApp(viewModel: MainViewModel) {
     val audioMappings by viewModel.audioMappings.collectAsState()
     val progressMap by viewModel.progressMap.collectAsState()
     val allPins by viewModel.allPins.collectAsState()
+    val transcribedTrackKeys by viewModel.transcribedTrackKeys.collectAsState()
     val resumePoint by viewModel.resumePoint.collectAsState()
-    val openBookMode by viewModel.openBookMode.collectAsState()
+    val textDisplayMode by viewModel.textDisplayMode.collectAsState()
     val homeStats by viewModel.homeStats.collectAsState()
     val importState by viewModel.importState.collectAsState()
     val accentPackState by viewModel.accentPackState.collectAsState()
+    val asrModelState by viewModel.asrModelState.collectAsState()
+    val trackTranscriptionState by viewModel.trackTranscriptionState.collectAsState()
+    val batchTranscriptionState by viewModel.batchTranscriptionState.collectAsState()
+    val currentTranscriptSegments by viewModel.currentTranscriptSegments.collectAsState()
     val topWeaknesses by viewModel.topWeaknesses.collectAsState()
     val attentionFocus by viewModel.attentionFocus.collectAsState()
 
@@ -135,12 +140,21 @@ fun HanonApp(viewModel: MainViewModel) {
             if (showSettings) {
                 SettingsScreen(
                     mappedAudioCount = homeStats.mappedAudioCount,
+                    transcribedCount = homeStats.transcribedCount,
                     importState = importState,
                     accentPackState = accentPackState,
+                    asrModelState = asrModelState,
+                    batchTranscriptionState = batchTranscriptionState,
                     rotationEnabled = playerState.rotationEnabled,
                     pauseSeconds = playerState.pauseSeconds,
                     onImportZipClick = openZipPicker,
                     onImportFolderClick = openFolderPicker,
+                    onSelectAsrModel = { viewModel.selectAsrModel(it) },
+                    onDownloadAsrModel = { viewModel.downloadAsrModel(it) },
+                    onDeleteAsrModel = { viewModel.deleteAsrModel(it) },
+                    onStartBatchTranscription = { viewModel.startBatchTranscription(null) },
+                    onCancelBatchTranscription = { viewModel.cancelBatchTranscription() },
+                    onClearTranscriptsClick = { viewModel.clearAllTranscripts() },
                     onDownloadAccentPackClick = { viewModel.downloadAccentPack() },
                     onDeleteAccentPackClick = { viewModel.deleteAccentPack() },
                     onSetRotationEnabled = { viewModel.setRotationEnabled(it) },
@@ -192,18 +206,39 @@ fun HanonApp(viewModel: MainViewModel) {
                         audioMappings = audioMappings,
                         progressMap = progressMap,
                         allPins = allPins,
+                        transcribedTrackKeys = transcribedTrackKeys,
+                        isAsrModelInstalled = asrModelState.isSelectedInstalled,
                         onPlayDrill = { drillId, mode ->
                             viewModel.playDrill(drillId, mode)
                             currentTab = AppTab.PLAYER
+                        },
+                        onBatchTranscribeUnit = { unitNum ->
+                            viewModel.startBatchTranscription(unitNum)
                         },
                     )
                     AppTab.PLAYER -> PlayerScreen(
                         playerState = playerState,
                         progressMap = progressMap,
                         allPins = allPins,
-                        openBookMode = openBookMode,
+                        textDisplayMode = textDisplayMode,
                         activeOriginalScript = activeOriginalScript,
-                        onToggleOpenBookMode = { viewModel.setOpenBookMode(it) },
+                        transcriptSegments = currentTranscriptSegments,
+                        transcriptionState = trackTranscriptionState,
+                        asrModelState = asrModelState,
+                        onSelectTextDisplayMode = { viewModel.setTextDisplayMode(it) },
+                        onDownloadAsrModelClick = { viewModel.downloadAsrModel() },
+                        onRetranscribeClick = { viewModel.retranscribeCurrentTrack() },
+                        onUpdateSegmentText = { id, txt -> viewModel.updateTranscriptSegmentText(id, txt) },
+                        onPinSegment = { drillId, speedMode, posMs, sentence ->
+                            viewModel.pinStumbledSegment(drillId, speedMode, posMs, sentence)
+                        },
+                        onOpenAttentionDetail = {
+                            if (attentionFocus != null) {
+                                showAttentionDetail = true
+                            } else {
+                                currentTab = AppTab.WEAKNESS
+                            }
+                        },
                         onOpenQuickJump = { showQuickJump = true },
                         onSaveStumbleMemo = { id, memo -> viewModel.saveStumbleMemo(id, memo) },
                         onTogglePlayPause = { viewModel.playerController.togglePlayPause() },
@@ -232,7 +267,7 @@ fun HanonApp(viewModel: MainViewModel) {
                         hasAccentPack = homeStats.accentTrackCount > 0,
                         onOpenAttentionDetail = { showAttentionDetail = true },
                         onStartTagTraining = { tag ->
-                            viewModel.startTagTraining(tag)
+                            viewModel.startTagTrainingOpenBook(tag)
                             currentTab = AppTab.PLAYER
                         },
                         onStartAccentUnit = { unitNum ->
@@ -269,11 +304,12 @@ fun HanonApp(viewModel: MainViewModel) {
     if (showAttentionDetail && focus != null) {
         AttentionDetailSheet(
             focus = focus,
+            allPins = allPins,
             hasUsAudio = homeStats.mappedAudioCount > 0,
             hasAccentPack = homeStats.accentTrackCount > 0,
             onDismiss = { showAttentionDetail = false },
-            onStartTagTraining = { tag ->
-                viewModel.startTagTraining(tag)
+            onStartTagTrainingOpenBook = { tag ->
+                viewModel.startTagTrainingOpenBook(tag)
                 showSettings = false
                 currentTab = AppTab.PLAYER
             },

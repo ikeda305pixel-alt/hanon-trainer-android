@@ -6,6 +6,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hanontrainer.app.data.accent.AccentDownloadProgress
 import com.hanontrainer.app.data.accent.OriginalDrillScript
+import com.hanontrainer.app.data.asr.AsrModelDownloadProgress
+import com.hanontrainer.app.data.asr.AsrModelSpec
+import com.hanontrainer.app.data.asr.BatchTranscriptionService
+import com.hanontrainer.app.data.asr.BatchTranscriptionState
+import com.hanontrainer.app.data.asr.TrackTranscriptionState
+import com.hanontrainer.app.data.asr.TranscriptionCoordinator
 import com.hanontrainer.app.data.db.AudioMappingEntity
 import com.hanontrainer.app.data.db.StumblePinEntity
 import com.hanontrainer.app.data.importer.ImportProgress
@@ -22,13 +28,20 @@ import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.LinguisticTag
 import com.hanontrainer.app.domain.model.ResumePoint
 import com.hanontrainer.app.domain.model.SpeedMode
+import com.hanontrainer.app.domain.model.TextDisplayMode
+import com.hanontrainer.app.domain.model.TranscriptSegment
 import com.hanontrainer.app.playback.HanonPlayerController
 import com.hanontrainer.app.playback.PlayerUiState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,6 +61,18 @@ data class AccentPackUiState(
     val errorMessage: String? = null,
 )
 
+data class AsrModelUiState(
+    val selectedModelId: String = AsrModelSpec.WHISPER_TINY_EN.id,
+    val installedModelIds: Set<String> = emptySet(),
+    val isDownloading: Boolean = false,
+    val progress: AsrModelDownloadProgress? = null,
+    val statusMessage: String? = null,
+    val errorMessage: String? = null,
+) {
+    val isSelectedInstalled: Boolean
+        get() = selectedModelId in installedModelIds
+}
+
 data class HomeStats(
     val goodCount: Int = 0,
     val fairCount: Int = 0,
@@ -56,18 +81,27 @@ data class HomeStats(
     val totalPins: Int = 0,
     val mappedAudioCount: Int = 0,
     val accentTrackCount: Int = 0,
+    val transcribedCount: Int = 0,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = HanonRepository(application.applicationContext)
-    val playerController = HanonPlayerController(application.applicationContext, repository)
+    private val appContext = application.applicationContext
+    private val repository = HanonRepository(appContext)
+    private val transcriptionCoordinator = TranscriptionCoordinator(repository)
+    val playerController = HanonPlayerController(appContext, repository)
 
     private val _importState = MutableStateFlow(ImportUiState())
     val importState: StateFlow<ImportUiState> = _importState.asStateFlow()
 
     private val _accentPackState = MutableStateFlow(AccentPackUiState())
     val accentPackState: StateFlow<AccentPackUiState> = _accentPackState.asStateFlow()
+
+    private val _asrModelState = MutableStateFlow(
+        AsrModelUiState(installedModelIds = repository.installedAsrModelIds())
+    )
+    val asrModelState: StateFlow<AsrModelUiState> = _asrModelState.asStateFlow()
 
     val playerState: StateFlow<PlayerUiState> = playerController.state
 
@@ -80,18 +114,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val allPins: StateFlow<List<StumblePinEntity>> =
         repository.allPinsFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val transcribedTrackKeys: StateFlow<Set<Pair<String, SpeedMode>>> =
+        repository.transcribedTrackKeysFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     val resumePoint: StateFlow<ResumePoint?> =
         repository.resumePointFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val openBookMode: StateFlow<Boolean> =
-        repository.openBookModeFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val textDisplayMode: StateFlow<TextDisplayMode> =
+        repository.textDisplayModeFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TextDisplayMode.OPEN)
+
+    val trackTranscriptionState: StateFlow<TrackTranscriptionState> = transcriptionCoordinator.state
+
+    val batchTranscriptionState: StateFlow<BatchTranscriptionState> = BatchTranscriptionService.state
+
+    val currentTranscriptSegments: StateFlow<List<TranscriptSegment>> = playerState
+        .map { Triple(it.currentDrillId, it.currentSpeedMode, it.activeSourceType) }
+        .distinctUntilChanged()
+        .flatMapLatest { (drillId, speedMode, sourceType) ->
+            if (drillId != null && sourceType == AudioSourceType.US_OFFICIAL) {
+                repository.observeTranscriptSegments(drillId, speedMode)
+            } else {
+                flowOf(emptyList())
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val homeStats: StateFlow<HomeStats> = combine(
         progressMap,
         allPins,
         audioMappings,
         _accentPackState,
-    ) { progress, pins, mappings, accent ->
+        transcribedTrackKeys,
+    ) { progress, pins, mappings, accent, transcribed ->
         HomeStats(
             goodCount = progress.values.count { it.rating == DrillRating.GOOD },
             fairCount = progress.values.count { it.rating == DrillRating.FAIR },
@@ -100,6 +154,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             totalPins = pins.size,
             mappedAudioCount = mappings.size,
             accentTrackCount = accent.installedTracks.size,
+            transcribedCount = transcribed.size,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeStats())
 
@@ -153,7 +208,194 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     playerController.updateRotationPrefs(enabled, pause)
                 }
         }
+        viewModelScope.launch {
+            repository.selectedAsrModelFlow.collect { modelId ->
+                _asrModelState.update {
+                    it.copy(
+                        selectedModelId = modelId,
+                        installedModelIds = repository.installedAsrModelIds(),
+                    )
+                }
+            }
+        }
+        // オンデマンド自動文字起こしトリガー（US公式MP3トラック切替時）
+        viewModelScope.launch {
+            combine(
+                playerState.map { Triple(it.currentDrillId, it.currentSpeedMode, it.activeSourceType) }
+                    .distinctUntilChanged(),
+                _asrModelState.map { it.selectedModelId to it.isSelectedInstalled }
+                    .distinctUntilChanged(),
+            ) { trackTriple, modelPair -> trackTriple to modelPair }
+                .collect { (trackTriple, modelPair) ->
+                    val (drillId, speedMode, sourceType) = trackTriple
+                    val (modelId, isInstalled) = modelPair
+                    if (drillId != null && sourceType == AudioSourceType.US_OFFICIAL && isInstalled) {
+                        transcriptionCoordinator.ensureTranscribed(
+                            drillId = drillId,
+                            speedMode = speedMode,
+                            modelId = modelId,
+                        )
+                    }
+                }
+        }
     }
+
+    // === ASR Model & Transcription ===
+
+    fun selectAsrModel(spec: AsrModelSpec) {
+        viewModelScope.launch {
+            repository.saveSelectedAsrModel(spec.id)
+            _asrModelState.update {
+                it.copy(
+                    selectedModelId = spec.id,
+                    installedModelIds = repository.installedAsrModelIds(),
+                    statusMessage = null,
+                    errorMessage = null,
+                )
+            }
+        }
+    }
+
+    fun downloadAsrModel(spec: AsrModelSpec = AsrModelSpec.fromId(_asrModelState.value.selectedModelId)) {
+        if (_asrModelState.value.isDownloading) return
+        viewModelScope.launch {
+            _asrModelState.update {
+                it.copy(
+                    selectedModelId = spec.id,
+                    isDownloading = true,
+                    progress = null,
+                    statusMessage = null,
+                    errorMessage = null,
+                )
+            }
+            runCatching {
+                repository.saveSelectedAsrModel(spec.id)
+                repository.downloadAsrModel(spec) { p ->
+                    _asrModelState.update { it.copy(progress = p) }
+                }
+            }.onSuccess {
+                val installed = repository.installedModelIdsSafe()
+                _asrModelState.update {
+                    it.copy(
+                        isDownloading = false,
+                        progress = null,
+                        installedModelIds = installed,
+                        statusMessage = "${spec.displayName} を導入しました（完全オフライン動作）",
+                    )
+                }
+                // 今開いている公式MP3があれば即解析開始
+                val ps = playerState.value
+                if (ps.currentDrillId != null && ps.activeSourceType == AudioSourceType.US_OFFICIAL) {
+                    transcriptionCoordinator.ensureTranscribed(
+                        drillId = ps.currentDrillId,
+                        speedMode = ps.currentSpeedMode,
+                        modelId = spec.id,
+                    )
+                }
+            }.onFailure { err ->
+                _asrModelState.update {
+                    it.copy(
+                        isDownloading = false,
+                        progress = null,
+                        errorMessage = "モデル取得に失敗しました: ${err.message}",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun HanonRepository.installedModelIdsSafe(): Set<String> = installedAsrModelIds()
+
+    fun deleteAsrModel(spec: AsrModelSpec) {
+        viewModelScope.launch {
+            transcriptionCoordinator.cancelActive()
+            repository.deleteAsrModel(spec)
+            _asrModelState.update {
+                it.copy(
+                    installedModelIds = repository.installedAsrModelIds(),
+                    statusMessage = "${spec.displayName} を削除しました",
+                    errorMessage = null,
+                )
+            }
+        }
+    }
+
+    fun retranscribeCurrentTrack() {
+        val ps = playerState.value
+        val drillId = ps.currentDrillId ?: return
+        if (ps.activeSourceType != AudioSourceType.US_OFFICIAL) return
+        transcriptionCoordinator.ensureTranscribed(
+            drillId = drillId,
+            speedMode = ps.currentSpeedMode,
+            modelId = _asrModelState.value.selectedModelId,
+            forceRetranscribe = true,
+        )
+    }
+
+    fun updateTranscriptSegmentText(segmentId: Long, newText: String) {
+        if (newText.isBlank()) return
+        viewModelScope.launch {
+            repository.updateTranscriptSegmentText(segmentId, newText)
+        }
+    }
+
+    fun clearAllTranscripts() {
+        viewModelScope.launch {
+            transcriptionCoordinator.cancelActive()
+            repository.clearAllTranscripts()
+        }
+    }
+
+    fun startBatchTranscription(unitNumber: Int? = null) {
+        val modelId = _asrModelState.value.selectedModelId
+        if (!_asrModelState.value.isSelectedInstalled) {
+            _asrModelState.update {
+                it.copy(errorMessage = "先に音声認識モデル（Whisper tiny.en / base.en）をダウンロードしてください。")
+            }
+            return
+        }
+        BatchTranscriptionService.start(appContext, modelId = modelId, unitFilter = unitNumber)
+    }
+
+    fun cancelBatchTranscription() {
+        BatchTranscriptionService.cancel(appContext)
+    }
+
+    // === Stumble Pin with Sentence Text ===
+
+    fun pinStumbledSegment(
+        drillId: String,
+        speedMode: SpeedMode,
+        positionMs: Long,
+        sentenceText: String,
+    ) {
+        viewModelScope.launch {
+            repository.addPin(
+                drillId = drillId,
+                speedMode = speedMode,
+                positionMs = positionMs,
+                note = sentenceText.trim(),
+            )
+            repository.incrementStumbleCount(drillId)
+        }
+    }
+
+    // === Display Mode & Training ===
+
+    fun setTextDisplayMode(mode: TextDisplayMode) {
+        viewModelScope.launch {
+            repository.saveTextDisplayMode(mode)
+        }
+    }
+
+    fun startTagTrainingOpenBook(tag: LinguisticTag) {
+        viewModelScope.launch {
+            repository.saveTextDisplayMode(TextDisplayMode.OPEN)
+        }
+        startTagTraining(tag)
+    }
+
+    // === Official ZIP / Folder Import ===
 
     fun importZip(uri: Uri) {
         if (_importState.value.isImporting) return
@@ -192,6 +434,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    // === UK/AU Accent Pack ===
 
     fun downloadAccentPack() {
         if (_accentPackState.value.isDownloading) return
@@ -261,12 +505,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPauseSeconds(seconds: Float) {
         playerController.setPauseSeconds(seconds)
-    }
-
-    fun setOpenBookMode(enabled: Boolean) {
-        viewModelScope.launch {
-            repository.saveOpenBookMode(enabled)
-        }
     }
 
     fun saveStumbleMemo(drillId: String, memo: String) {
@@ -364,6 +602,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        transcriptionCoordinator.cancelActive()
+        viewModelScope.launch { repository.releaseTranscriber() }
         playerController.release()
         super.onCleared()
     }

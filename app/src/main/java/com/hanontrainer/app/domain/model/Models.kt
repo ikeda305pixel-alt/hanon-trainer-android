@@ -190,3 +190,21 @@ data class ResumePoint(
     val playbackSpeed: Float,
     val updatedAt: Long,
 )
+
+enum class TextDisplayMode(val label: String, val shortLabel: String) {
+    OPEN("開本（全文表示）", "開本"),
+    PROMPT_ONLY("問題文のみ", "問題"),
+    CLOSED("閉本（音声のみ）", "閉本"),
+}
+
+data class TranscriptSegment(
+    val id: Long,
+    val drillId: String,
+    val speedMode: SpeedMode,
+    val segmentIndex: Int,
+    val startMs: Long,
+    val endMs: Long,
+    val text: String,
+    val isEdited: Boolean,
+    val modelId: String,
+)

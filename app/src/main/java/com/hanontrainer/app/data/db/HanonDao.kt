@@ -6,12 +6,20 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+data class TranscribedTrackKey(
+    val drillId: String,
+    val speedMode: String,
+)
+
 @Dao
 interface HanonDao {
 
     // Audio mappings
     @Query("SELECT * FROM audio_mappings")
     fun observeAudioMappings(): Flow<List<AudioMappingEntity>>
+
+    @Query("SELECT * FROM audio_mappings")
+    suspend fun getAllAudioMappings(): List<AudioMappingEntity>
 
     @Query("SELECT * FROM audio_mappings WHERE drillId = :drillId AND speedMode = :speedMode LIMIT 1")
     suspend fun getAudioMapping(drillId: String, speedMode: String): AudioMappingEntity?
@@ -53,4 +61,29 @@ interface HanonDao {
 
     @Query("DELETE FROM stumble_pins")
     suspend fun clearPins()
+
+    // Transcript segments (on-device ASR cache)
+    @Query("SELECT * FROM transcript_segments WHERE drillId = :drillId AND speedMode = :speedMode ORDER BY segmentIndex ASC, startMs ASC")
+    fun observeTranscriptSegments(drillId: String, speedMode: String): Flow<List<TranscriptSegmentEntity>>
+
+    @Query("SELECT * FROM transcript_segments WHERE drillId = :drillId AND speedMode = :speedMode ORDER BY segmentIndex ASC, startMs ASC")
+    suspend fun getTranscriptSegments(drillId: String, speedMode: String): List<TranscriptSegmentEntity>
+
+    @Query("SELECT DISTINCT drillId, speedMode FROM transcript_segments")
+    fun observeTranscribedTrackKeys(): Flow<List<TranscribedTrackKey>>
+
+    @Query("SELECT DISTINCT drillId, speedMode FROM transcript_segments")
+    suspend fun getTranscribedTrackKeys(): List<TranscribedTrackKey>
+
+    @Insert
+    suspend fun insertTranscriptSegment(segment: TranscriptSegmentEntity): Long
+
+    @Query("DELETE FROM transcript_segments WHERE drillId = :drillId AND speedMode = :speedMode")
+    suspend fun deleteTranscriptForTrack(drillId: String, speedMode: String)
+
+    @Query("UPDATE transcript_segments SET text = :newText, isEdited = 1, updatedAt = :updatedAt WHERE id = :segmentId")
+    suspend fun updateTranscriptSegmentText(segmentId: Long, newText: String, updatedAt: Long)
+
+    @Query("DELETE FROM transcript_segments")
+    suspend fun clearAllTranscripts()
 }

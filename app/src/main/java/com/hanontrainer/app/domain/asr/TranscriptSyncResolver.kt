@@ -1,9 +1,10 @@
 package com.hanontrainer.app.domain.asr
 
+import com.hanontrainer.app.domain.model.TextDisplayMode
 import com.hanontrainer.app.domain.model.TranscriptSegment
 
 /**
- * 再生位置（currentPositionMs）と文字起こしセグメントの同期ハイライトおよび
+ * 再生位置（currentPositionMs）と文字起こしセグメント／ストリームステップの同期ハイライトおよび
  * `PROMPT_ONLY`（問題文のみ）モードでの解答開示タイミング判定を行う純粋 Kotlin ロジック。
  */
 object TranscriptSyncResolver {
@@ -75,5 +76,69 @@ object TranscriptSyncResolver {
             }
         }
         return maxRevealed
+    }
+
+    /**
+     * ストリームステップ（BASE / COMMAND / PAUSE / ANSWER）から
+     * 現在再生位置に対応するインデックスを返す。空リストは -1。
+     */
+    fun findActiveStreamIndex(
+        steps: List<DrillStreamStep>,
+        positionMs: Long,
+    ): Int {
+        if (steps.isEmpty()) return -1
+        val pos = positionMs.coerceAtLeast(0L)
+
+        val exact = steps.indexOfFirst { step ->
+            if (step.startMs == step.endMs) {
+                pos == step.startMs
+            } else {
+                pos >= step.startMs && pos < step.endMs
+            }
+        }
+        if (exact >= 0) return exact
+
+        if (pos < steps.first().startMs) return 0
+        if (pos >= steps.last().endMs) return steps.lastIndex
+
+        var lastPassed = 0
+        for (i in steps.indices) {
+            if (steps[i].startMs <= pos) {
+                lastPassed = i
+            } else {
+                break
+            }
+        }
+        return lastPassed
+    }
+
+    /**
+     * `PAUSE` ステップにおける「組み立て中…」の進行率（0f..1f）を返す。
+     */
+    fun computePauseProgress(
+        step: DrillStreamStep,
+        positionMs: Long,
+    ): Float {
+        if (step.role != StreamStepRole.PAUSE || step.endMs <= step.startMs) return 0f
+        return ((positionMs - step.startMs).toFloat() / (step.endMs - step.startMs).toFloat())
+            .coerceIn(0f, 1f)
+    }
+
+    /**
+     * 表示モード（OPEN / PROMPT_ONLY / CLOSED）と再生位置に基づき、
+     * 該当ストリームステップのテキストを表示すべきか判定する。
+     */
+    fun shouldRevealStreamAnswer(
+        step: DrillStreamStep,
+        stepIndex: Int,
+        activeIndex: Int,
+        textDisplayMode: TextDisplayMode,
+        tempRevealClosed: Boolean,
+        manuallyRevealedKeys: Set<String>,
+    ): Boolean {
+        if (textDisplayMode == TextDisplayMode.OPEN || tempRevealClosed) return true
+        if (textDisplayMode == TextDisplayMode.CLOSED) return false
+        if (step.role != StreamStepRole.ANSWER) return true
+        return step.key in manuallyRevealedKeys || (activeIndex >= 0 && activeIndex >= stepIndex)
     }
 }

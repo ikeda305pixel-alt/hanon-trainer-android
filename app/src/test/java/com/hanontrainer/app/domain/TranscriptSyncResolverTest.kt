@@ -1,7 +1,10 @@
 package com.hanontrainer.app.domain
 
+import com.hanontrainer.app.domain.asr.DrillStreamStep
+import com.hanontrainer.app.domain.asr.StreamStepRole
 import com.hanontrainer.app.domain.asr.TranscriptSyncResolver
 import com.hanontrainer.app.domain.model.SpeedMode
+import com.hanontrainer.app.domain.model.TextDisplayMode
 import com.hanontrainer.app.domain.model.TranscriptSegment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,5 +56,49 @@ class TranscriptSyncResolverTest {
         // Item 3 answer starts at 0.25 + 0.1875 * 3.5 = 0.90625
         assertEquals(2, TranscriptSyncResolver.estimateOriginalItemRevealIndex(8_800L, 10_000L, 4))
         assertEquals(3, TranscriptSyncResolver.estimateOriginalItemRevealIndex(9_500L, 10_000L, 4))
+    }
+
+    @Test
+    fun findActiveStreamIndexHandlesExactPauseBeforeAndAfter() {
+        val stream = listOf(
+            DrillStreamStep("b0", StreamStepRole.BASE, 1_000L, 3_000L, text = "I play tennis."),
+            DrillStreamStep("c0", StreamStepRole.COMMAND, 3_000L, 4_000L),
+            DrillStreamStep("p0", StreamStepRole.PAUSE, 4_000L, 6_000L),
+            DrillStreamStep("a0", StreamStepRole.ANSWER, 6_000L, 9_000L, text = "I don't play tennis."),
+        )
+        assertEquals(-1, TranscriptSyncResolver.findActiveStreamIndex(emptyList(), 2_000L))
+        assertEquals(0, TranscriptSyncResolver.findActiveStreamIndex(stream, 0L))
+        assertEquals(0, TranscriptSyncResolver.findActiveStreamIndex(stream, 1_500L))
+        assertEquals(1, TranscriptSyncResolver.findActiveStreamIndex(stream, 3_000L))
+        assertEquals(2, TranscriptSyncResolver.findActiveStreamIndex(stream, 5_000L))
+        assertEquals(3, TranscriptSyncResolver.findActiveStreamIndex(stream, 6_000L))
+        assertEquals(3, TranscriptSyncResolver.findActiveStreamIndex(stream, 15_000L))
+    }
+
+    @Test
+    fun computePauseProgressClampsBetweenZeroAndOne() {
+        val pause = DrillStreamStep("p0", StreamStepRole.PAUSE, 4_000L, 6_000L)
+        val nonPause = DrillStreamStep("a0", StreamStepRole.ANSWER, 4_000L, 6_000L)
+        assertEquals(0f, TranscriptSyncResolver.computePauseProgress(pause, 3_000L), 0.001f)
+        assertEquals(0f, TranscriptSyncResolver.computePauseProgress(pause, 4_000L), 0.001f)
+        assertEquals(0.5f, TranscriptSyncResolver.computePauseProgress(pause, 5_000L), 0.001f)
+        assertEquals(1f, TranscriptSyncResolver.computePauseProgress(pause, 6_000L), 0.001f)
+        assertEquals(1f, TranscriptSyncResolver.computePauseProgress(pause, 8_000L), 0.001f)
+        assertEquals(0f, TranscriptSyncResolver.computePauseProgress(nonPause, 5_000L), 0.001f)
+    }
+
+    @Test
+    fun shouldRevealStreamAnswerRespectsModesAndManualReveal() {
+        val cmd = DrillStreamStep("c0", StreamStepRole.COMMAND, 3_000L, 4_000L)
+        val ans = DrillStreamStep("a0", StreamStepRole.ANSWER, 6_000L, 9_000L, text = "Answer")
+
+        assertTrue(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 0, TextDisplayMode.OPEN, false, emptySet()))
+        assertFalse(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 3, TextDisplayMode.CLOSED, false, emptySet()))
+        assertTrue(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 0, TextDisplayMode.CLOSED, true, emptySet()))
+
+        assertTrue(TranscriptSyncResolver.shouldRevealStreamAnswer(cmd, 1, 0, TextDisplayMode.PROMPT_ONLY, false, emptySet()))
+        assertFalse(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 2, TextDisplayMode.PROMPT_ONLY, false, emptySet()))
+        assertTrue(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 3, TextDisplayMode.PROMPT_ONLY, false, emptySet()))
+        assertTrue(TranscriptSyncResolver.shouldRevealStreamAnswer(ans, 3, 1, TextDisplayMode.PROMPT_ONLY, false, setOf("a0")))
     }
 }

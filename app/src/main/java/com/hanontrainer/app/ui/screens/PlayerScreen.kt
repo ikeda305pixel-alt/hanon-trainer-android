@@ -1,9 +1,23 @@
 package com.hanontrainer.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,16 +30,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -36,13 +56,13 @@ import androidx.compose.material.icons.rounded.Replay5
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
@@ -51,6 +71,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -58,23 +79,35 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.hanontrainer.app.data.accent.OriginalDrillScript
 import com.hanontrainer.app.data.asr.TrackTranscriptionState
 import com.hanontrainer.app.data.db.StumblePinEntity
+import com.hanontrainer.app.domain.asr.DrillCommandParser
+import com.hanontrainer.app.domain.asr.DrillStreamStep
+import com.hanontrainer.app.domain.asr.StreamStepRole
 import com.hanontrainer.app.domain.asr.TranscriptSyncResolver
 import com.hanontrainer.app.domain.audio.GrammarHighlighter
 import com.hanontrainer.app.domain.audio.HighlightRole
@@ -89,11 +122,14 @@ import com.hanontrainer.app.domain.model.TranscriptSegment
 import com.hanontrainer.app.playback.PlayerUiState
 import com.hanontrainer.app.playback.formatMs
 import com.hanontrainer.app.ui.AsrModelUiState
+import com.hanontrainer.app.ui.theme.AmberAccent
 import com.hanontrainer.app.ui.theme.AmberFair
 import com.hanontrainer.app.ui.theme.EmeraldGood
 import com.hanontrainer.app.ui.theme.RosePoor
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(
     playerState: PlayerUiState,
@@ -140,12 +176,20 @@ fun PlayerScreen(
     var tempRevealClosed by remember(playerState.currentDrillId, playerState.activeAccentTrackId) {
         mutableStateOf(false)
     }
-    val manuallyRevealedIndices = remember(playerState.currentDrillId, playerState.activeAccentTrackId, playerState.currentSpeedMode) {
-        mutableStateListOf<Int>()
+    val manuallyRevealedKeys = remember(
+        playerState.currentDrillId,
+        playerState.activeAccentTrackId,
+        playerState.currentSpeedMode,
+    ) {
+        mutableStateListOf<String>()
     }
     var editingSegment by remember { mutableStateOf<TranscriptSegment?>(null) }
     var editDraft by remember { mutableStateOf("") }
     var lastPinnedFeedback by remember { mutableStateOf<String?>(null) }
+
+    var showMemoSheet by remember { mutableStateOf(false) }
+    var showGrammarSheet by remember { mutableStateOf(false) }
+    var showPlaybackSettingsSheet by remember { mutableStateOf(false) }
 
     var memoDraft by remember(drill?.id) {
         mutableStateOf(progress?.stumbleMemo.orEmpty())
@@ -156,635 +200,702 @@ fun PlayerScreen(
         }
     }
 
-    val isShowingOriginalScript = activeOriginalScript != null &&
-        (playerState.activeSourceType != AudioSourceType.US_OFFICIAL || playerState.activeAccentTrackId != null)
+    val effectiveOriginalScript = activeOriginalScript?.takeIf {
+        playerState.activeSourceType != AudioSourceType.US_OFFICIAL || playerState.activeAccentTrackId != null
+    }
     val isCurrentTrackTranscribing = transcriptionState.isRunning &&
         transcriptionState.activeDrillId == playerState.currentDrillId &&
         transcriptionState.activeSpeedMode == playerState.currentSpeedMode
-    val activeSegmentIndex = remember(transcriptSegments, playerState.positionMs) {
-        TranscriptSyncResolver.findActiveSegmentIndex(transcriptSegments, playerState.positionMs)
+
+    val streamSteps = remember(effectiveOriginalScript?.id, playerState.durationMs, transcriptSegments) {
+        if (effectiveOriginalScript != null) {
+            DrillCommandParser.buildOriginalStream(effectiveOriginalScript, playerState.durationMs)
+        } else {
+            DrillCommandParser.buildAsrStream(transcriptSegments)
+        }
     }
-    val autoRevealedOriginalIndex = remember(playerState.positionMs, playerState.durationMs, activeOriginalScript?.id) {
-        TranscriptSyncResolver.estimateOriginalItemRevealIndex(
-            positionMs = playerState.positionMs,
-            durationMs = playerState.durationMs,
-            itemCount = activeOriginalScript?.items?.size ?: 0,
-        )
+    val activeStreamIndex = remember(streamSteps, playerState.positionMs) {
+        TranscriptSyncResolver.findActiveStreamIndex(streamSteps, playerState.positionMs)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // 上部: 現在のドリル情報 & Quick Jump & 文章表示 3段切替
-        Card(
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+    var isManualScrollPaused by remember(
+        playerState.currentDrillId,
+        playerState.activeAccentTrackId,
+        playerState.currentSpeedMode,
+    ) { mutableStateOf(false) }
+    var programmaticScrollInProgress by remember { mutableStateOf(false) }
+
+    // 手動スクロール検出（プログラム側の追従スクロールは除外）
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }
+            .distinctUntilChanged()
+            .collect { scrolling ->
+                if (scrolling && !programmaticScrollInProgress) {
+                    isManualScrollPaused = true
+                }
+            }
+    }
+
+    // 再生位置に連動した中央フォーカス自動スクロール
+    LaunchedEffect(activeStreamIndex, isManualScrollPaused, streamSteps.size) {
+        if (!isManualScrollPaused && activeStreamIndex >= 0 && activeStreamIndex < streamSteps.size) {
+            val targetIdx = (activeStreamIndex - 1).coerceAtLeast(0)
+            try {
+                programmaticScrollInProgress = true
+                listState.animateScrollToItem(index = targetIdx, scrollOffset = 0)
+            } finally {
+                programmaticScrollInProgress = false
+            }
+        }
+    }
+
+    val activeUnitNumber = effectiveOriginalScript?.unitNumber ?: drill?.unitNumber ?: 0
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // === 上部コンパクトヘッダー＆モードバー（固定） ===
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                // Row 1: ドリルタイトル + slow/natural + Quick Jump + メモ/構文/設定
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = when {
+                                    playerState.activeAccentTrackTitle != null -> playerState.activeAccentTrackTitle
+                                    drill != null -> drill.displayCode
+                                    else -> "特訓ステージ"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (effectiveOriginalScript == null && drill?.hasSlowNatural == true) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.clickable {
+                                        val nextMode = if (playerState.currentSpeedMode == SpeedMode.SLOW) {
+                                            SpeedMode.NATURAL
+                                        } else {
+                                            SpeedMode.SLOW
+                                        }
+                                        onSwitchSpeedMode(nextMode)
+                                    },
+                                ) {
+                                    Text(
+                                        text = playerState.currentSpeedMode.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                        }
+                        if (effectiveOriginalScript != null || drill != null) {
+                            Text(
+                                text = if (effectiveOriginalScript != null) {
+                                    "U${effectiveOriginalScript.unitNumber}・${playerState.activeSourceType.shortLabel} 類題"
+                                } else {
+                                    "U${drill!!.unitNumber}: ${drill.unitTitle}"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    // Quick Jump
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        modifier = Modifier.clickable(onClick = onOpenQuickJump),
                     ) {
-                        Text(
-                            text = buildString {
-                                append(playerState.loopMode.label)
-                                playerState.activeTagFilter?.let { append("・${it.title}") }
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilledTonalButton(
-                            onClick = onOpenQuickJump,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            modifier = Modifier.height(30.dp),
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("U0-19", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                        }
-                        Text(
-                            text = "周回 ${playerState.loopCount}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
-                }
-
-                // 音源切替チップ
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    AudioSourceType.entries.forEach { source ->
-                        FilterChip(
-                            selected = playerState.activeSourceType == source,
-                            onClick = { onSwitchAudioSource(source) },
-                            label = { Text(source.shortLabel, style = MaterialTheme.typography.labelSmall) },
-                        )
-                    }
-                }
-
-                if (playerState.activeAccentTrackTitle != null) {
-                    Text(
-                        text = playerState.activeAccentTrackTitle,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "Unit ${drill?.unitNumber ?: ""}・${playerState.activeSourceType.label}（オリジナル類題）",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                } else if (drill != null) {
-                    Text(
-                        text = drill.displayCode,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "Unit ${drill.unitNumber}: ${drill.unitTitle}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-
-                    if (drill.hasSlowNatural) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = playerState.currentSpeedMode == SpeedMode.SLOW,
-                                onClick = { onSwitchSpeedMode(SpeedMode.SLOW) },
-                                label = { Text("slow") },
-                                modifier = Modifier.weight(1f),
-                            )
-                            FilterChip(
-                                selected = playerState.currentSpeedMode == SpeedMode.NATURAL,
-                                onClick = { onSwitchSpeedMode(SpeedMode.NATURAL) },
-                                label = { Text("natural") },
-                                modifier = Modifier.weight(1f),
+                            Icon(Icons.Rounded.GridView, contentDescription = "ジャンプ", modifier = Modifier.size(13.dp))
+                            Text(
+                                text = "U0-19",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
-                } else {
-                    Text(
-                        text = "ドリルを選択すると再生画面が表示されます",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+
+                    HeaderToolButton(
+                        icon = Icons.Rounded.Edit,
+                        label = "メモ",
+                        hasBadge = !progress?.stumbleMemo.isNullOrBlank() || drillPins.isNotEmpty(),
+                        onClick = { showMemoSheet = true },
+                    )
+                    HeaderToolButton(
+                        icon = Icons.Rounded.MenuBook,
+                        label = "構文",
+                        hasBadge = false,
+                        onClick = { showGrammarSheet = true },
+                    )
+                    HeaderToolButton(
+                        icon = Icons.Rounded.Tune,
+                        label = "設定",
+                        hasBadge = playerState.rotationEnabled,
+                        onClick = { showPlaybackSettingsSheet = true },
                     )
                 }
 
-                // 文章表示モード 3段切替（デフォルト＝OPEN）
-                HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                Text(
-                    text = "文章表示モード",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // Row 2: 開本 / 問題 / 閉本 コンパクト3段切替 + ループ状態 + 周回
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextDisplayMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = textDisplayMode == mode,
-                            onClick = {
-                                onSelectTextDisplayMode(mode)
-                                tempRevealClosed = false
-                            },
-                            label = {
-                                Text(
-                                    text = mode.shortLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        modifier = Modifier.weight(1.15f),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            TextDisplayMode.entries.forEach { mode ->
+                                val selected = textDisplayMode == mode
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(28.dp)
+                                        .clickable {
+                                            onSelectTextDisplayMode(mode)
+                                            tempRevealClosed = false
+                                        },
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = mode.shortLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.weight(0.85f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            modifier = Modifier.weight(1f, fill = false),
+                        ) {
+                            Text(
+                                text = buildString {
+                                    append(playerState.loopMode.label)
+                                    playerState.activeTagFilter?.let { append("・${it.title}") }
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "周${playerState.loopCount}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }
             }
         }
 
-        // つまずきピン留め後の弱点解説導線バナー
-        lastPinnedFeedback?.let { feedback ->
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = feedback,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onOpenAttentionDetail) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("弱点解説", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        // メイン文章パネル（3段切替対応）
-        if (drill != null || isShowingOriginalScript) {
+        // === 上部ステージ（weight(1f)・画面の約55〜60%を確保する自動フロー領域） ===
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        ) {
             val hideAll = textDisplayMode == TextDisplayMode.CLOSED && !tempRevealClosed
-            Card(
-                modifier = Modifier.fillMaxWidth(),
+
+            Surface(
+                modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (hideAll) {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    },
+                color = MaterialTheme.colorScheme.surface.copy(alpha = if (hideAll) 0.55f else 0.94f),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                 ),
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (hideAll) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "閉本モード：耳だけで反応しましょう",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f),
-                            )
-                            FilledTonalButton(
-                                onClick = { tempRevealClosed = true },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                modifier = Modifier.height(34.dp),
-                            ) {
-                                Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("全文を一時表示", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    } else {
-                        if (textDisplayMode == TextDisplayMode.CLOSED && tempRevealClosed) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                OutlinedButton(
-                                    onClick = { tempRevealClosed = false },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(30.dp),
-                                ) {
-                                    Icon(Icons.Rounded.VisibilityOff, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("隠す", style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                        }
-
-                        if (isShowingOriginalScript && activeOriginalScript != null) {
-                            val primaryColor = MaterialTheme.colorScheme.primary
-                            val secondaryColor = MaterialTheme.colorScheme.secondary
-                            val verbalColor = EmeraldGood
-
-                            Text(
-                                text = "オリジナル類題（${activeOriginalScript.grammarFocus}）",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = primaryColor,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            if (activeOriginalScript.tags.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    activeOriginalScript.tags.forEach { tag ->
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                                        ) {
-                                            Text(
-                                                text = tag.title,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Model 文
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Model（お手本）", style = MaterialTheme.typography.labelSmall, color = primaryColor, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        text = buildHighlightedSentence(
-                                            activeOriginalScript.model,
-                                            activeOriginalScript.unitNumber,
-                                            primaryColor, secondaryColor, verbalColor,
-                                        ),
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    if (activeOriginalScript.modelJa.isNotBlank()) {
-                                        Text(
-                                            text = activeOriginalScript.modelJa,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Q1〜Q3
-                            activeOriginalScript.items.forEachIndexed { idx, item ->
-                                val showAnswer = textDisplayMode != TextDisplayMode.PROMPT_ONLY ||
-                                    tempRevealClosed ||
-                                    idx in manuallyRevealedIndices ||
-                                    idx <= autoRevealedOriginalIndex
-
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(
-                                            text = "Q${idx + 1} 指示: ${item.cue}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        if (item.cueJa.isNotBlank()) {
-                                            Text(
-                                                text = item.cueJa,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        if (showAnswer) {
-                                            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                                            Text(
-                                                text = buildHighlightedSentence(
-                                                    item.answer,
-                                                    activeOriginalScript.unitNumber,
-                                                    primaryColor, secondaryColor, verbalColor,
-                                                ),
-                                                style = MaterialTheme.typography.titleMedium,
-                                            )
-                                            if (item.answerJa.isNotBlank()) {
-                                                Text(
-                                                    text = item.answerJa,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.End,
-                                            ) {
-                                                TextButton(
-                                                    onClick = {
-                                                        val targetDrill = HanonCatalog.buildDrillId(activeOriginalScript.unitNumber, 1)
-                                                        onPinSegment(targetDrill, playerState.currentSpeedMode, playerState.positionMs, item.answer)
-                                                        lastPinnedFeedback = "📍 「${item.answer.take(26)}…」をつまずきに記録しました"
-                                                    },
-                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                ) {
-                                                    Icon(Icons.Rounded.PinDrop, contentDescription = null, modifier = Modifier.size(15.dp), tint = secondaryColor)
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text("つまずいた", style = MaterialTheme.typography.labelSmall, color = secondaryColor, fontWeight = FontWeight.Bold)
-                                                }
-                                            }
-                                        } else {
-                                            OutlinedButton(
-                                                onClick = { manuallyRevealedIndices.add(idx) },
-                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                                modifier = Modifier.height(34.dp),
-                                            ) {
-                                                Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(15.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text("解答をタップでめくる", style = MaterialTheme.typography.labelSmall)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } else if (drill != null) {
-                            // === 公式MP3 オンデバイス自動文字起こし＆タイムスタンプ同期パネル ===
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when {
+                        drill == null && effectiveOriginalScript == null -> {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
-                                    text = "オンデバイス自動文字起こし（端末内完結）",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    text = "ドリルを選択すると特訓ストリームが流れます",
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                 )
-                                if (asrModelState.isSelectedInstalled && !isCurrentTrackTranscribing) {
-                                    IconButton(
-                                        onClick = onRetranscribeClick,
-                                        modifier = Modifier.size(28.dp),
-                                    ) {
-                                        Icon(Icons.Rounded.Refresh, contentDescription = "再解析", modifier = Modifier.size(18.dp))
-                                    }
+                                FilledTonalButton(onClick = onOpenQuickJump) {
+                                    Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("U0〜19 から選ぶ")
                                 }
                             }
+                        }
 
-                            if (!asrModelState.isSelectedInstalled) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            text = "Whisper 英語モデル（約104MB・無料・オフライン）を1タップ取得すると、手元の公式MP3から自動で英文を表示＆同期ハイライトできます。",
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                        if (asrModelState.isDownloading) {
-                                            val f = asrModelState.progress?.fraction
-                                            if (f != null) {
-                                                LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
-                                            } else {
-                                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                            }
-                                            Text(
-                                                text = asrModelState.progress?.phase ?: "モデル取得中…",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        } else {
-                                            Button(
-                                                onClick = onDownloadAsrModelClick,
-                                                modifier = Modifier.fillMaxWidth(),
-                                                shape = RoundedCornerShape(10.dp),
-                                            ) {
-                                                Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text("Whisper tiny.en を1タップ取得")
-                                            }
-                                        }
-                                        asrModelState.errorMessage?.let { err ->
-                                            Text(err, style = MaterialTheme.typography.labelSmall, color = RosePoor)
-                                        }
-                                    }
+                        hideAll -> {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.VisibilityOff,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = "閉本モード：耳だけで反応しましょう",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                FilledTonalButton(onClick = { tempRevealClosed = true }) {
+                                    Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("全文を一時表示", fontWeight = FontWeight.Bold)
                                 }
                             }
+                        }
 
-                            if (isCurrentTrackTranscribing) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    val prog = if (transcriptionState.totalSegments > 0) {
-                                        transcriptionState.processedSegments.toFloat() / transcriptionState.totalSegments.toFloat()
-                                    } else null
-                                    if (prog != null) {
-                                        LinearProgressIndicator(progress = { prog }, modifier = Modifier.fillMaxWidth())
+                        effectiveOriginalScript == null && !asrModelState.isSelectedInstalled && streamSteps.isEmpty() -> {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(
+                                    text = "Whisper 英語モデルで自動文字起こし",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = "英語モデル（約104MB・無料・オフライン）を1タップ取得すると、手元の公式MP3から英文＆⚡コマンドが自動ストリーム表示されます。",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (asrModelState.isDownloading) {
+                                    val f = asrModelState.progress?.fraction
+                                    if (f != null) {
+                                        LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
                                     } else {
                                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                     }
                                     Text(
-                                        text = if (transcriptionState.totalSegments > 0) {
-                                            "バックグラウンド解析中… ${transcriptionState.processedSegments} / ${transcriptionState.totalSegments} フレーズ"
-                                        } else {
-                                            "MP3をデコード＆無音区切り解析中…"
-                                        },
+                                        text = asrModelState.progress?.phase ?: "モデル取得中…",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.secondary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                }
-                            }
-
-                            if (transcriptSegments.isNotEmpty()) {
-                                val primaryColor = MaterialTheme.colorScheme.primary
-                                val secondaryColor = MaterialTheme.colorScheme.secondary
-                                val verbalColor = EmeraldGood
-
-                                transcriptSegments.forEachIndexed { idx, seg ->
-                                    val isActive = idx == activeSegmentIndex
-                                    val showText = textDisplayMode != TextDisplayMode.PROMPT_ONLY ||
-                                        tempRevealClosed ||
-                                        TranscriptSyncResolver.shouldRevealAnswerInPromptOnly(
-                                            segmentIndex = idx,
-                                            activeIndex = activeSegmentIndex,
-                                            manuallyRevealed = manuallyRevealedIndices.toSet(),
-                                        )
-
-                                    Surface(
+                                } else {
+                                    Button(
+                                        onClick = onDownloadAsrModelClick,
+                                        modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(12.dp),
-                                        color = if (isActive) {
-                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
-                                        },
-                                        border = if (isActive) BorderStroke(1.5.dp, primaryColor) else null,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                if (!showText) {
-                                                    manuallyRevealedIndices.add(idx)
-                                                } else {
-                                                    onSeekTo(seg.startMs)
-                                                }
-                                            },
                                     ) {
-                                        Column(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Row(
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                ) {
-                                                    Text(
-                                                        text = formatMs(seg.startMs),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                                                        color = if (isActive) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                    if (seg.isEdited) {
-                                                        Surface(
-                                                            shape = RoundedCornerShape(4.dp),
-                                                            color = EmeraldGood.copy(alpha = 0.18f),
-                                                        ) {
-                                                            Text(
-                                                                text = "編集済",
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = EmeraldGood,
-                                                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                                if (showText) {
-                                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        IconButton(
-                                                            onClick = {
-                                                                editingSegment = seg
-                                                                editDraft = seg.text
-                                                            },
-                                                            modifier = Modifier.size(28.dp),
-                                                        ) {
-                                                            Icon(Icons.Rounded.Edit, contentDescription = "修正", modifier = Modifier.size(15.dp))
-                                                        }
-                                                        IconButton(
-                                                            onClick = {
-                                                                onPinSegment(drill.id, seg.speedMode, seg.startMs, seg.text)
-                                                                lastPinnedFeedback = "📍 「${seg.text.take(24)}…」をピン留めしました"
-                                                            },
-                                                            modifier = Modifier.size(28.dp),
-                                                        ) {
-                                                            Icon(
-                                                                Icons.Rounded.PinDrop,
-                                                                contentDescription = "つまずいた",
-                                                                tint = secondaryColor,
-                                                                modifier = Modifier.size(16.dp),
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            if (showText) {
-                                                Text(
-                                                    text = buildHighlightedSentence(
-                                                        seg.text,
-                                                        drill.unitNumber,
-                                                        primaryColor, secondaryColor, verbalColor,
-                                                    ),
-                                                    style = if (isActive) {
-                                                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                                                    } else {
-                                                        MaterialTheme.typography.bodyMedium
-                                                    },
-                                                )
-                                            } else {
-                                                Text(
-                                                    text = "タップして解答を表示…",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
+                                        Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Whisper tiny.en を1タップ取得")
                                     }
                                 }
-                            } else if (asrModelState.isSelectedInstalled && !isCurrentTrackTranscribing && transcriptionState.errorMessage != null) {
-                                Text(
-                                    text = transcriptionState.errorMessage,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = RosePoor,
-                                )
-                            }
-
-                            // 著作権クリーンな文法変換スロット図式＋つまずきメモ欄
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                asrModelState.errorMessage?.let { err ->
+                                    Text(err, style = MaterialTheme.typography.labelSmall, color = RosePoor)
+                                }
+                                drill?.let { d ->
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                                     Text(
-                                        text = drill.slotPattern,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Text(
-                                        text = drill.transformSchema,
+                                        text = "${d.slotPattern}\n${d.transformSchema}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                             }
-                            OutlinedTextField(
-                                value = memoDraft,
-                                onValueChange = { memoDraft = it },
-                                label = { Text("自分のつまずきメモ（Room保存）") },
-                                placeholder = { Text("例：didの後ろで過去形に戻った…") },
-                                modifier = Modifier.fillMaxWidth(),
-                                minLines = 1,
-                                maxLines = 3,
-                            )
-                            Button(
-                                onClick = { onSaveStumbleMemo(drill.id, memoDraft.trim()) },
-                                modifier = Modifier.align(Alignment.End),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(10.dp),
+                        }
+
+                        else -> {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                // 進行中のバックグラウンド文字起こしスリムバー
+                                if (isCurrentTrackTranscribing) {
+                                    val prog = if (transcriptionState.totalSegments > 0) {
+                                        transcriptionState.processedSegments.toFloat() /
+                                            transcriptionState.totalSegments.toFloat()
+                                    } else null
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    ) {
+                                        if (prog != null) {
+                                            LinearProgressIndicator(progress = { prog }, modifier = Modifier.fillMaxWidth().height(3.dp))
+                                        } else {
+                                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().height(3.dp))
+                                        }
+                                        Text(
+                                            text = if (transcriptionState.totalSegments > 0) {
+                                                "解析中… ${transcriptionState.processedSegments}/${transcriptionState.totalSegments} フレーズ（順次流れ込みます）"
+                                            } else {
+                                                "MP3をデコード＆無音区切り解析中…"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+
+                                if (streamSteps.isEmpty()) {
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.padding(20.dp),
+                                        ) {
+                                            if (transcriptionState.errorMessage != null) {
+                                                Text(
+                                                    text = transcriptionState.errorMessage,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = RosePoor,
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = if (isCurrentTrackTranscribing) {
+                                                        "音声を解析しています…"
+                                                    } else {
+                                                        "このトラックの文字起こしデータはまだありません"
+                                                    },
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            if (asrModelState.isSelectedInstalled && !isCurrentTrackTranscribing) {
+                                                OutlinedButton(onClick = onRetranscribeClick) {
+                                                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text("文字起こしを開始")
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        state = listState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(
+                                            start = 12.dp,
+                                            end = 12.dp,
+                                            top = 12.dp,
+                                            bottom = 58.dp,
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        itemsIndexed(
+                                            items = streamSteps,
+                                            key = { _, item -> item.key },
+                                        ) { idx, step ->
+                                            val isActive = idx == activeStreamIndex
+                                            val isPast = activeStreamIndex >= 0 && idx < activeStreamIndex
+                                            val revealed = TranscriptSyncResolver.shouldRevealStreamAnswer(
+                                                step = step,
+                                                stepIndex = idx,
+                                                activeIndex = activeStreamIndex,
+                                                textDisplayMode = textDisplayMode,
+                                                tempRevealClosed = tempRevealClosed,
+                                                manuallyRevealedKeys = manuallyRevealedKeys.toSet(),
+                                            )
+
+                                            // なだれ込み＋フォーカス演出
+                                            val targetAlpha = when {
+                                                isActive -> 1f
+                                                isPast -> 0.60f
+                                                else -> 0.78f
+                                            }
+                                            val targetScale = if (isActive) 1f else 0.975f
+                                            val alpha by animateFloatAsState(
+                                                targetValue = targetAlpha,
+                                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                label = "stepAlpha",
+                                            )
+                                            val scale by animateFloatAsState(
+                                                targetValue = targetScale,
+                                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                                label = "stepScale",
+                                            )
+
+                                            val stepModifier = Modifier
+                                                .fillMaxWidth()
+                                                .animateItem()
+                                                .graphicsLayer {
+                                                    this.alpha = alpha
+                                                    this.scaleX = scale
+                                                    this.scaleY = scale
+                                                }
+
+                                            when (step.role) {
+                                                StreamStepRole.BASE -> BaseSentenceCard(
+                                                    modifier = stepModifier,
+                                                    step = step,
+                                                    unitNumber = activeUnitNumber,
+                                                    isActive = isActive,
+                                                    isOriginalModel = effectiveOriginalScript != null,
+                                                    onClick = { onSeekTo(step.startMs) },
+                                                    onEdit = step.sourceSegment?.let { seg ->
+                                                        {
+                                                            editingSegment = seg
+                                                            editDraft = seg.text
+                                                        }
+                                                    },
+                                                )
+
+                                                StreamStepRole.COMMAND -> CommandBadgeCard(
+                                                    modifier = stepModifier,
+                                                    step = step,
+                                                    isActive = isActive,
+                                                    onClick = { onSeekTo(step.startMs) },
+                                                    onEdit = step.sourceSegment?.let { seg ->
+                                                        {
+                                                            editingSegment = seg
+                                                            editDraft = seg.text
+                                                        }
+                                                    },
+                                                )
+
+                                                StreamStepRole.PAUSE -> PauseIndicatorRow(
+                                                    modifier = stepModifier,
+                                                    step = step,
+                                                    isActive = isActive,
+                                                    positionMs = playerState.positionMs,
+                                                )
+
+                                                StreamStepRole.ANSWER -> AnswerSentenceCard(
+                                                    modifier = stepModifier,
+                                                    step = step,
+                                                    unitNumber = activeUnitNumber,
+                                                    isActive = isActive,
+                                                    revealed = revealed,
+                                                    onClick = {
+                                                        if (!revealed) {
+                                                            manuallyRevealedKeys.add(step.key)
+                                                        } else {
+                                                            onSeekTo(step.startMs)
+                                                        }
+                                                    },
+                                                    onEdit = step.sourceSegment?.let { seg ->
+                                                        {
+                                                            editingSegment = seg
+                                                            editDraft = seg.text
+                                                        }
+                                                    },
+                                                    onPin = {
+                                                        val targetDrillId = if (effectiveOriginalScript != null) {
+                                                            HanonCatalog.buildDrillId(effectiveOriginalScript.unitNumber, 1)
+                                                        } else {
+                                                            drill?.id ?: return@AnswerSentenceCard
+                                                        }
+                                                        val posMs = step.sourceSegment?.startMs ?: playerState.positionMs
+                                                        val speedMode = step.sourceSegment?.speedMode ?: playerState.currentSpeedMode
+                                                        onPinSegment(targetDrillId, speedMode, posMs, step.text)
+                                                        lastPinnedFeedback = "📍 「${step.text.take(22)}…」を記録"
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 閉本一時表示中の「隠す」小チップ
+                    if (textDisplayMode == TextDisplayMode.CLOSED && tempRevealClosed) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp)
+                                .clickable { tempRevealClosed = false },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
-                                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("メモ保存", style = MaterialTheme.typography.labelSmall)
+                                Icon(Icons.Rounded.VisibilityOff, contentDescription = null, modifier = Modifier.size(13.dp))
+                                Text("隠す", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    // エラー / インフォ / ピン留めフィードバック（ステージ内に重ねて下部ドックを動かさない）
+                    val overlayMsg = lastPinnedFeedback ?: playerState.errorMessage ?: playerState.infoMessage
+                    if (overlayMsg != null) {
+                        val isError = lastPinnedFeedback == null && playerState.errorMessage != null
+                        val isPinFeedback = lastPinnedFeedback != null
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = when {
+                                isError -> RosePoor.copy(alpha = 0.92f)
+                                isPinFeedback -> MaterialTheme.colorScheme.secondaryContainer
+                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f)
+                            },
+                            shadowElevation = 3.dp,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = overlayMsg,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isError) Color.White else MaterialTheme.colorScheme.onSecondaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (isPinFeedback) {
+                                    TextButton(
+                                        onClick = {
+                                            lastPinnedFeedback = null
+                                            onOpenAttentionDetail()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(26.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(13.dp))
+                                        Spacer(Modifier.width(2.dp))
+                                        Text("解説", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                    }
+                                    IconButton(
+                                        onClick = { lastPinnedFeedback = null },
+                                        modifier = Modifier.size(22.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "閉じる", modifier = Modifier.size(14.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 手動スクロール時のみ表示する「現在位置へ戻る」小チップ
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isManualScrollPaused && activeStreamIndex >= 0 && streamSteps.isNotEmpty() && !hideAll,
+                        enter = fadeIn() + slideInVertically { it / 2 },
+                        exit = fadeOut() + slideOutVertically { it / 2 },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 10.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.clickable {
+                                isManualScrollPaused = false
+                                val targetIdx = (activeStreamIndex - 1).coerceAtLeast(0)
+                                coroutineScope.launch {
+                                    try {
+                                        programmaticScrollInProgress = true
+                                        listState.animateScrollToItem(index = targetIdx, scrollOffset = 0)
+                                    } finally {
+                                        programmaticScrollInProgress = false
+                                    }
+                                }
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "現在位置へ戻る",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
                             }
                         }
                     }
@@ -792,200 +903,279 @@ fun PlayerScreen(
             }
         }
 
-        // エラー / インフォメッセージ
-        playerState.errorMessage?.let { msg ->
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = RosePoor.copy(alpha = 0.16f),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(msg, color = RosePoor, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
-            }
-        }
-        playerState.infoMessage?.let { msg ->
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    msg,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-        }
-
-        // シークバー & 速度・A-B・周回ローテーション
-        Card(
+        // === 下部固定コントロールドック（常時表示・スクロール不要） ===
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 3.dp,
+            shadowElevation = 8.dp,
         ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val maxDur = playerState.durationMs.coerceAtLeast(1L).toFloat()
-                Slider(
-                    value = playerState.positionMs.coerceIn(0L, playerState.durationMs.coerceAtLeast(1L)).toFloat(),
-                    valueRange = 0f..maxDur,
-                    onValueChange = { onSeekTo(it.toLong()) },
-                )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatMs(playerState.positionMs), style = MaterialTheme.typography.labelMedium)
-                    val abText = when {
-                        playerState.abStartMs != null && playerState.abEndMs != null ->
-                            "A-B: ${formatMs(playerState.abStartMs)}〜${formatMs(playerState.abEndMs)}"
-                        playerState.abStartMs != null -> "A: ${formatMs(playerState.abStartMs)} 〜"
-                        playerState.activePinWindow != null ->
-                            "📍 ${formatMs(playerState.activePinWindow.first)}〜${formatMs(playerState.activePinWindow.second)}"
-                        else -> ""
-                    }
-                    if (abText.isNotEmpty()) {
-                        Text(abText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                    }
-                    Text(formatMs(playerState.durationMs), style = MaterialTheme.typography.labelMedium)
-                }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.9f, 1.0f, 1.1f, 1.2f).forEach { speed ->
-                        FilterChip(
-                            selected = kotlin.math.abs(playerState.playbackSpeed - speed) < 0.03f,
-                            onClick = { onSetPlaybackSpeed(speed) },
-                            label = { Text("${"%.1f".format(speed)}x") },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onToggleAbPoint,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    ) {
-                        Text(
-                            text = when {
-                                playerState.abStartMs == null -> "A点指定"
-                                playerState.abEndMs == null -> "B点確定"
-                                else -> "A-B解除"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                    if (playerState.abStartMs != null) {
-                        OutlinedButton(onClick = onClearAbLoop) {
-                            Text("クリア", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                    OutlinedButton(onClick = onToggleSingleRepeat, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = if (playerState.loopMode == PlaybackLoopMode.SINGLE_DRILL) {
-                                Icons.Rounded.RepeatOne
-                            } else Icons.Rounded.Repeat,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("1曲", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(text = "周回ごとに話者/アクセント切替", style = MaterialTheme.typography.labelMedium)
-                    Switch(checked = playerState.rotationEnabled, onCheckedChange = onSetRotationEnabled)
-                }
-                if (playerState.rotationEnabled) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                // 1) コンパクトシークバー（経過時間／総時間）
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    val maxDur = playerState.durationMs.coerceAtLeast(1L).toFloat()
+                    Slider(
+                        value = playerState.positionMs.coerceIn(0L, playerState.durationMs.coerceAtLeast(1L)).toFloat(),
+                        valueRange = 0f..maxDur,
+                        onValueChange = { onSeekTo(it.toLong()) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(26.dp),
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("間:", style = MaterialTheme.typography.labelSmall)
-                        listOf(0f, 1.5f, 3.0f, 5.0f).forEach { sec ->
-                            FilterChip(
-                                selected = kotlin.math.abs(playerState.pauseSeconds - sec) < 0.2f,
-                                onClick = { onSetPauseSeconds(sec) },
-                                label = { Text("${if (sec == 0f) "0" else "%.1f".format(sec)}s", style = MaterialTheme.typography.labelSmall) },
-                                modifier = Modifier.weight(1f),
+                        Text(
+                            formatMs(playerState.positionMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        val midText = when {
+                            playerState.abStartMs != null && playerState.abEndMs != null ->
+                                "A-B ${formatMs(playerState.abStartMs)}〜${formatMs(playerState.abEndMs)}"
+                            playerState.abStartMs != null -> "A ${formatMs(playerState.abStartMs)}〜"
+                            playerState.activePinWindow != null ->
+                                "📍 ${formatMs(playerState.activePinWindow.first)}〜${formatMs(playerState.activePinWindow.second)}"
+                            else -> ""
+                        }
+                        if (midText.isNotEmpty()) {
+                            Text(
+                                midText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                        Text(
+                            formatMs(playerState.durationMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                // 2) 速度チップ (0.9x/1.0x/1.1x/1.2x) + A点指定 + 1曲リピート
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(0.9f, 1.0f, 1.1f, 1.2f).forEach { speed ->
+                        val selected = kotlin.math.abs(playerState.playbackSpeed - speed) < 0.03f
+                        DockChip(
+                            label = "${"%.1f".format(speed)}x",
+                            selected = selected,
+                            onClick = { onSetPlaybackSpeed(speed) },
+                            modifier = Modifier.weight(0.95f),
+                        )
+                    }
+                    DockChip(
+                        label = when {
+                            playerState.abStartMs == null -> "A点指定"
+                            playerState.abEndMs == null -> "B点確定"
+                            else -> "A-B解除"
+                        },
+                        selected = playerState.abStartMs != null,
+                        onClick = onToggleAbPoint,
+                        modifier = Modifier.weight(1.2f),
+                    )
+                    if (playerState.abStartMs != null) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier
+                                .height(30.dp)
+                                .width(26.dp)
+                                .clickable(onClick = onClearAbLoop),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.Close, contentDescription = "A-B解除", modifier = Modifier.size(14.dp))
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (playerState.loopMode == PlaybackLoopMode.SINGLE_DRILL) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        },
+                        border = if (playerState.loopMode == PlaybackLoopMode.SINGLE_DRILL) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .weight(1.0f)
+                            .height(30.dp)
+                            .clickable(onClick = onToggleSingleRepeat),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (playerState.loopMode == PlaybackLoopMode.SINGLE_DRILL) {
+                                    Icons.Rounded.RepeatOne
+                                } else {
+                                    Icons.Rounded.Repeat
+                                },
+                                contentDescription = "1曲リピート",
+                                modifier = Modifier.size(14.dp),
+                                tint = if (playerState.loopMode == PlaybackLoopMode.SINGLE_DRILL) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                            Spacer(Modifier.width(2.dp))
+                            Text(
+                                text = "1曲",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                color = if (playerState.loopMode == PlaybackLoopMode.SINGLE_DRILL) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             )
                         }
                     }
                 }
+
+                // 3) 📍 つまずきピン（-3s）1行収まり・文字切れ防止
+                val canPin = drill != null || effectiveOriginalScript != null
+                Button(
+                    onClick = {
+                        if (effectiveOriginalScript != null) {
+                            val activeOrNearestAnswer = streamSteps
+                                .filter { it.role == StreamStepRole.ANSWER }
+                                .minByOrNull { kotlin.math.abs(it.startMs - playerState.positionMs) }
+                            val sentence = activeOrNearestAnswer?.text ?: effectiveOriginalScript.model
+                            val targetDrillId = HanonCatalog.buildDrillId(effectiveOriginalScript.unitNumber, 1)
+                            val pinPos = (playerState.positionMs - 3_000L).coerceAtLeast(0L)
+                            onPinSegment(targetDrillId, playerState.currentSpeedMode, pinPos, sentence)
+                            lastPinnedFeedback = "📍 「${sentence.take(22)}…」を記録"
+                        } else {
+                            onAddPinMinus3s()
+                        }
+                    },
+                    enabled = canPin,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary,
+                    ),
+                ) {
+                    Icon(Icons.Rounded.PinDrop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "📍 つまずきピン（-3s）",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                // 4) 再生操作行（戻す / -3s / ▶再生 / 前へ / 次へ）
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilledTonalButton(
+                        onClick = { onSeekBack(5_000L) },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier.height(40.dp),
+                    ) {
+                        Icon(Icons.Rounded.Replay5, contentDescription = "戻す(-5秒)", modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(2.dp))
+                        Text("戻す", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
+                    FilledTonalButton(
+                        onClick = { onSeekBack(3_000L) },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier.height(40.dp),
+                    ) {
+                        Text("-3s", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
+                    FilledIconButton(
+                        onClick = onTogglePlayPause,
+                        shape = CircleShape,
+                        modifier = Modifier.size(54.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = if (playerState.isPlaying) "一時停止" else "再生",
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                    IconButton(onClick = onSkipPrevious) {
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = "前へ", modifier = Modifier.size(28.dp))
+                    }
+                    IconButton(onClick = onSkipNext) {
+                        Icon(Icons.Rounded.SkipNext, contentDescription = "次へ", modifier = Modifier.size(28.dp))
+                    }
+                }
             }
         }
+    }
 
-        // 親指ゾーン: 特大「3秒前にピン刺し」ボタン
-        Button(
-            onClick = onAddPinMinus3s,
-            enabled = drill != null && playerState.activeSourceType == AudioSourceType.US_OFFICIAL,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
-            ),
+    // === モーダルシート1: メモ・評価・登録済みピン ===
+    if (showMemoSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showMemoSheet = false },
+            sheetState = sheetState,
         ) {
-            Icon(Icons.Rounded.PinDrop, contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "📍 つまずきピンを刺す（3秒前）",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("メモ・評価・つまずきピン", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
-        // 親指ゾーン: −5s / −3s / 再生・停止 / 前・次
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FilledTonalButton(
-                onClick = { onSeekBack(5_000L) },
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier.height(48.dp),
-            ) {
-                Icon(Icons.Rounded.Replay5, contentDescription = "-5秒", modifier = Modifier.size(20.dp))
-            }
-            FilledTonalButton(
-                onClick = { onSeekBack(3_000L) },
-                contentPadding = PaddingValues(horizontal = 10.dp),
-                modifier = Modifier.height(48.dp),
-            ) {
-                Text("-3s", fontWeight = FontWeight.Bold)
-            }
-            FilledIconButton(
-                onClick = onTogglePlayPause,
-                shape = CircleShape,
-                modifier = Modifier.size(68.dp),
-            ) {
-                Icon(
-                    imageVector = if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (playerState.isPlaying) "一時停止" else "再生",
-                    modifier = Modifier.size(38.dp),
-                )
-            }
-            IconButton(onClick = onSkipPrevious) {
-                Icon(Icons.Rounded.SkipPrevious, contentDescription = "前へ", modifier = Modifier.size(28.dp))
-            }
-            IconButton(onClick = onSkipNext) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = "次へ", modifier = Modifier.size(28.dp))
-            }
-        }
+                if (drill != null) {
+                    OutlinedTextField(
+                        value = memoDraft,
+                        onValueChange = { memoDraft = it },
+                        label = { Text("自分のつまずきメモ（Room保存）") },
+                        placeholder = { Text("例：didの後ろで過去形に戻った…") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        maxLines = 4,
+                    )
+                    Button(
+                        onClick = { onSaveStumbleMemo(drill.id, memoDraft.trim()) },
+                        modifier = Modifier.align(Alignment.End),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("メモを保存")
+                    }
 
-        if (drill != null) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HorizontalDivider()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1022,41 +1212,53 @@ fun PlayerScreen(
                         )
                         FilledTonalButton(
                             onClick = { onIncrementStumble(drill.id) },
-                            modifier = Modifier.weight(1.2f).height(44.dp),
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .height(44.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp),
                         ) {
                             Text("+1詰まり", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
                     }
+                } else {
+                    Text(
+                        text = "ドリルを選択するとメモ・評価を記録できます。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-        }
 
-        if (drillPins.isNotEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "登録済みピン (${drillPins.size})",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "登録済みピン (${drillPins.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (drillPins.isNotEmpty()) {
                         OutlinedButton(
-                            onClick = { onStartPinFocusLoop(drillPins.first().id) },
+                            onClick = {
+                                showMemoSheet = false
+                                onStartPinFocusLoop(drillPins.first().id)
+                            },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier.height(32.dp),
                         ) {
                             Text("ピン集中ループ", style = MaterialTheme.typography.labelSmall)
                         }
                     }
+                }
+                if (drillPins.isEmpty()) {
+                    Text(
+                        text = "まだピンはありません。再生中に「📍 つまずきピン（-3s）」をタップしてください。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
                     drillPins.forEach { pin ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Row(
@@ -1065,7 +1267,10 @@ fun PlayerScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 FilledTonalButton(
-                                    onClick = { onSeekTo(pin.positionMs) },
+                                    onClick = {
+                                        showMemoSheet = false
+                                        onSeekTo(pin.positionMs)
+                                    },
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                     modifier = Modifier.height(32.dp),
                                 ) {
@@ -1091,10 +1296,216 @@ fun PlayerScreen(
                         }
                     }
                 }
+                Spacer(Modifier.height(16.dp))
             }
         }
+    }
 
-        Spacer(Modifier.height(10.dp))
+    // === モーダルシート2: 構文ルール詳細 ===
+    if (showGrammarSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showGrammarSheet = false },
+            sheetState = sheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("構文ルール・言語理論タグ", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+                effectiveOriginalScript?.let { script ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "オリジナル類題フォーカス",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(script.grammarFocus, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            if (script.tags.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    script.tags.forEach { tag ->
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                        ) {
+                                            Text(
+                                                text = tag.title,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                drill?.let { d ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("スロット構造", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(d.slotPattern, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(d.transformSchema, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    if (d.tags.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            d.tags.forEach { tag ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                                ) {
+                                    Text(
+                                        text = "${tag.domain.label}: ${tag.title}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        showGrammarSheet = false
+                        onOpenAttentionDetail()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("弱点アテンション解説を開く", fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+
+    // === モーダルシート3: 音源・話者ローテーション・再解析設定 ===
+    if (showPlaybackSettingsSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showPlaybackSettingsSheet = false },
+            sheetState = sheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("音源・話者・解析設定", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+                Text("音源切替", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AudioSourceType.entries.forEach { source ->
+                        FilterChip(
+                            selected = playerState.activeSourceType == source,
+                            onClick = { onSwitchAudioSource(source) },
+                            label = { Text(source.shortLabel, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+
+                if (drill?.hasSlowNatural == true && effectiveOriginalScript == null) {
+                    Text("音声スピード版（公式MP3）", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = playerState.currentSpeedMode == SpeedMode.SLOW,
+                            onClick = { onSwitchSpeedMode(SpeedMode.SLOW) },
+                            label = { Text("slow") },
+                            modifier = Modifier.weight(1f),
+                        )
+                        FilterChip(
+                            selected = playerState.currentSpeedMode == SpeedMode.NATURAL,
+                            onClick = { onSwitchSpeedMode(SpeedMode.NATURAL) },
+                            label = { Text("natural") },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                HorizontalDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(text = "周回ごとに話者/アクセント切替", style = MaterialTheme.typography.bodyMedium)
+                    Switch(checked = playerState.rotationEnabled, onCheckedChange = onSetRotationEnabled)
+                }
+                if (playerState.rotationEnabled) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("間:", style = MaterialTheme.typography.labelMedium)
+                        listOf(0f, 1.5f, 3.0f, 5.0f).forEach { sec ->
+                            FilterChip(
+                                selected = kotlin.math.abs(playerState.pauseSeconds - sec) < 0.2f,
+                                onClick = { onSetPauseSeconds(sec) },
+                                label = {
+                                    Text(
+                                        "${if (sec == 0f) "0" else "%.1f".format(sec)}s",
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+
+                if (effectiveOriginalScript == null && asrModelState.isSelectedInstalled) {
+                    HorizontalDivider()
+                    OutlinedButton(
+                        onClick = {
+                            showPlaybackSettingsSheet = false
+                            onRetranscribeClick()
+                        },
+                        enabled = !isCurrentTrackTranscribing,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (isCurrentTrackTranscribing) "バックグラウンド解析中…" else "このトラックを再解析（Whisper）")
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
     }
 
     // 文字起こしテキスト手動修正ダイアログ
@@ -1117,7 +1528,7 @@ fun PlayerScreen(
                     onClick = {
                         onUpdateSegmentText(targetEdit.id, editDraft)
                         editingSegment = null
-                    }
+                    },
                 ) {
                     Text("保存")
                 }
@@ -1131,12 +1542,450 @@ fun PlayerScreen(
     }
 }
 
+@Composable
+private fun BaseSentenceCard(
+    modifier: Modifier = Modifier,
+    step: DrillStreamStep,
+    unitNumber: Int,
+    isActive: Boolean,
+    isOriginalModel: Boolean,
+    onClick: () -> Unit,
+    onEdit: (() -> Unit)?,
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+    val verbalColor = EmeraldGood
+
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = if (isActive) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
+        },
+        border = if (isActive) BorderStroke(1.5.dp, primaryColor.copy(alpha = 0.85f)) else null,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (isOriginalModel) "MODEL" else "BASE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isActive) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatMs(step.startMs),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (step.sourceSegment?.isEdited == true) {
+                        Text(
+                            text = "編集済",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = EmeraldGood,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                if (onEdit != null) {
+                    IconButton(onClick = onEdit, modifier = Modifier.size(26.dp)) {
+                        Icon(Icons.Rounded.Edit, contentDescription = "修正", modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+            Text(
+                text = buildHighlightedSentence(
+                    sentence = step.text,
+                    unitNumber = unitNumber,
+                    primaryColor = primaryColor,
+                    auxColor = secondaryColor,
+                    verbalColor = verbalColor,
+                ),
+                style = if (isActive) {
+                    MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 28.sp,
+                    )
+                } else {
+                    MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+                },
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (step.jaText.isNotBlank()) {
+                Text(
+                    text = step.jaText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommandBadgeCard(
+    modifier: Modifier = Modifier,
+    step: DrillStreamStep,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    onEdit: (() -> Unit)?,
+) {
+    val cmd = step.command ?: return
+    val badgeColor = if (isActive) AmberAccent else AmberAccent.copy(alpha = 0.85f)
+
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (isActive) 0.92f else 0.55f),
+        border = BorderStroke(
+            width = if (isActive) 2.dp else 1.dp,
+            color = badgeColor,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = formatMs(step.startMs),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
+                )
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = AmberAccent,
+                ) {
+                    Text(
+                        text = cmd.badgeText,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF1F1600),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                    )
+                }
+                if (onEdit != null) {
+                    IconButton(onClick = onEdit, modifier = Modifier.size(24.dp)) {
+                        Icon(
+                            Icons.Rounded.Edit,
+                            contentDescription = "修正",
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.width(24.dp))
+                }
+            }
+            Text(
+                text = if (step.text.isNotBlank()) step.text else cmd.kind.jaLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            if (step.jaText.isNotBlank()) {
+                Text(
+                    text = step.jaText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PauseIndicatorRow(
+    modifier: Modifier = Modifier,
+    step: DrillStreamStep,
+    isActive: Boolean,
+    positionMs: Long,
+) {
+    val progress = if (isActive) {
+        TranscriptSyncResolver.computePauseProgress(step, positionMs)
+    } else 0f
+
+    val pulseAlpha = if (isActive) {
+        val transition = rememberInfiniteTransition(label = "pausePulse")
+        val a by transition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(550, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "pauseDot",
+        )
+        a
+    } else 0.4f
+
+    Column(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(AmberAccent.copy(alpha = pulseAlpha)),
+            )
+            Text(
+                text = if (isActive) "組み立て中… 声に出して変換！" else "ポーズ（組み立て間）",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                color = if (isActive) AmberAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (isActive) {
+            LinearProgressIndicator(
+                progress = { progress },
+                color = AmberAccent,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnswerSentenceCard(
+    modifier: Modifier = Modifier,
+    step: DrillStreamStep,
+    unitNumber: Int,
+    isActive: Boolean,
+    revealed: Boolean,
+    onClick: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onPin: () -> Unit,
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+    val verbalColor = EmeraldGood
+
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = when {
+            !revealed -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            isActive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
+        },
+        border = if (isActive) BorderStroke(1.5.dp, verbalColor) else null,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "ANSWER",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isActive) verbalColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatMs(step.startMs),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (step.sourceSegment?.isEdited == true) {
+                        Text(
+                            text = "編集済",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = EmeraldGood,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                if (revealed) {
+                    Text(
+                        text = buildHighlightedAnswer(
+                            sentence = step.text,
+                            unitNumber = unitNumber,
+                            baseReferenceText = step.baseReferenceText,
+                            primaryColor = primaryColor,
+                            auxColor = secondaryColor,
+                            verbalColor = verbalColor,
+                        ),
+                        style = if (isActive) {
+                            MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 28.sp,
+                            )
+                        } else {
+                            MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+                        },
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (step.jaText.isNotBlank()) {
+                        Text(
+                            text = step.jaText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "タップで解答を開示（音声開始で自動表示）",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (revealed) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconButton(onClick = onPin, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            Icons.Rounded.PinDrop,
+                            contentDescription = "この文をつまずきに記録",
+                            tint = secondaryColor,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    if (onEdit != null) {
+                        IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                Icons.Rounded.Edit,
+                                contentDescription = "修正",
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeaderToolButton(
+    icon: ImageVector,
+    label: String,
+    hasBadge: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (hasBadge) {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        },
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                modifier = Modifier.size(15.dp),
+                tint = if (hasBadge) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+        },
+        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+        modifier = modifier
+            .height(30.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 private fun buildHighlightedSentence(
     sentence: String,
     unitNumber: Int,
-    primaryColor: androidx.compose.ui.graphics.Color,
-    auxColor: androidx.compose.ui.graphics.Color,
-    verbalColor: androidx.compose.ui.graphics.Color,
+    primaryColor: Color,
+    auxColor: Color,
+    verbalColor: Color,
 ): AnnotatedString = buildAnnotatedString {
     append(sentence)
     val spans = GrammarHighlighter.highlight(sentence, unitNumber)
@@ -1158,12 +2007,58 @@ private fun buildHighlightedSentence(
     }
 }
 
+private fun buildHighlightedAnswer(
+    sentence: String,
+    unitNumber: Int,
+    baseReferenceText: String?,
+    primaryColor: Color,
+    auxColor: Color,
+    verbalColor: Color,
+): AnnotatedString = buildAnnotatedString {
+    append(sentence)
+    // 1) 文法スロットハイライト
+    val spans = GrammarHighlighter.highlight(sentence, unitNumber)
+    for (span in spans) {
+        val color = when (span.role) {
+            HighlightRole.PRIMARY_STRUCTURE -> primaryColor
+            HighlightRole.AUX_OR_MARKER -> auxColor
+            HighlightRole.VERBAL_OR_ENDING -> verbalColor
+        }
+        addStyle(
+            style = SpanStyle(
+                color = color,
+                fontWeight = FontWeight.Bold,
+                background = color.copy(alpha = 0.12f),
+            ),
+            start = span.start,
+            end = span.end,
+        )
+    }
+    // 2) 直前文との語句差分ハイライト（前置詞・語順変化・新規語句を強調）
+    val changedRanges = DrillCommandParser.findChangedWordRanges(baseReferenceText, sentence)
+    for (range in changedRanges) {
+        val start = range.first.coerceIn(0, sentence.length)
+        val end = (range.last + 1).coerceIn(start, sentence.length)
+        if (end > start) {
+            addStyle(
+                style = SpanStyle(
+                    color = auxColor,
+                    fontWeight = FontWeight.ExtraBold,
+                    background = auxColor.copy(alpha = 0.22f),
+                ),
+                start = start,
+                end = end,
+            )
+        }
+    }
+}
+
 @Composable
 private fun RatingButton(
     modifier: Modifier = Modifier,
     label: String,
     selected: Boolean,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
     onClick: () -> Unit,
 ) {
     if (selected) {

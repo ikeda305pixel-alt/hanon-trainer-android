@@ -32,6 +32,7 @@ data class InterleavedPracticeItem(
     val answerJa: String,
     val modelSentence: String,
     val isSrsReview: Boolean,
+    val modelSentenceJa: String = "",
 )
 
 /**
@@ -116,6 +117,8 @@ object TierWeaknessPlanner {
             val unitScripts = scripts.filter { it.unitNumber == unitId }
             val unitItems = unitScripts.flatMap { script ->
                 script.items.mapIndexed { idx, item ->
+                    val baseSentence = if (idx == 0) script.model else script.items[idx - 1].answer
+                    val baseSentenceJa = if (idx == 0) script.modelJa else script.items[idx - 1].answerJa
                     InterleavedPracticeItem(
                         id = "${script.id}_I${idx + 1}",
                         unitNumber = unitId,
@@ -127,8 +130,9 @@ object TierWeaknessPlanner {
                         cueJa = item.cueJa,
                         answer = item.answer,
                         answerJa = item.answerJa,
-                        modelSentence = script.model,
+                        modelSentence = baseSentence,
                         isSrsReview = unitId in srsSet,
+                        modelSentenceJa = baseSentenceJa,
                     )
                 }
             }.shuffled(rng).take(itemsPerUnit.coerceAtLeast(1)).toMutableList()

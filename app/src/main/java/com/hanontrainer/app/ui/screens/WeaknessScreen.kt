@@ -253,7 +253,7 @@ private fun TierSrsSection(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Rounded.Quiz, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(
-                        text = "初回診断テスト（全$totalUnits Unit）",
+                        text = "診断テスト（クイック15問 / フル全Unit）",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -267,7 +267,7 @@ private fun TierSrsSection(
                 )
             }
             Text(
-                text = "2秒以内＆一致率90%以上のUnitはスキップし、遅延/未定着を最下位Tierから優先ロックオンします（Whisper＋VAD判定／手動修正可）。",
+                text = "元の文と命令バーを見ながら2秒以内に発話。Unit 0（連結リピート）の除外も起動時に選べます。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
             )
@@ -278,7 +278,7 @@ private fun TierSrsSection(
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("診断テストを開始（一発勝負）", fontWeight = FontWeight.Bold)
+                Text("診断モードを選んで開始", fontWeight = FontWeight.Bold)
             }
             if (dueSrsReviews.isNotEmpty()) {
                 Button(

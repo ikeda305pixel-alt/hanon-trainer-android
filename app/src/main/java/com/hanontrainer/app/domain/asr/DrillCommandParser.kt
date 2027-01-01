@@ -141,6 +141,8 @@ object DrillCommandParser {
     private val YES_WORD_REGEX = Regex("""(?i)\byes\b""")
     private val NO_WORD_REGEX = Regex("""(?i)\bno\b""")
     private val REPLACE_CUE_REGEX = Regex("""(?i)^(?:say\s+it\s+with|start\s+with|replace\s+(?:it\s+)?with)\s+(.+?)[\.\!\?]?$""")
+    private val CHANGE_TO_WH_REGEX = Regex("""(?i)^(?:change\s+to|ask\s+with)\s+((?:(?:with|to|for|from|about|at|in|on|by)\s+)?(?:who|whom|what|where|when|why|how|whose|which))(?:\b.*)?$""")
+    private val ASK_WITH_REGEX = Regex("""(?i)^ask\s+with\s+(.+?)[\.\!\?]?$""")
 
     private fun normalizeToken(raw: String): String {
         val trimmed = raw.trim().trim { it in ".,!?;:()[]\"'—–" }
@@ -248,6 +250,39 @@ object DrillCommandParser {
     fun parseOriginalCue(cue: String): ParsedCommand {
         val trimmed = cue.trim()
         val lower = trimmed.lowercase()
+
+        // Direct WH cue (e.g. "With whom?", "Where?", "How often?")
+        matchWhCue(trimmed)?.let { whCmd ->
+            return whCmd.copy(detailText = trimmed)
+        }
+
+        // "Change to when." / "Change to why in the past." / "Ask with where."
+        CHANGE_TO_WH_REGEX.find(trimmed)?.let { match ->
+            val wh = match.groupValues[1].trim().replace(Regex("""\s+"""), " ")
+            return ParsedCommand(
+                kind = DrillCommandKind.WH_CUE,
+                rawToken = wh.lowercase(),
+                badgeText = "⚡ ${wh.uppercase()}?",
+                detailText = trimmed,
+            )
+        }
+
+        // "Ask with he." / "Ask with she."
+        ASK_WITH_REGEX.find(trimmed)?.let { match ->
+            val target = match.groupValues[1].trim().trimEnd('.', '!', '?')
+            val words = target.split(Regex("""\s+""")).filter { it.isNotBlank() }
+            val badge = if (words.size in 1..2 && target.length <= 14) {
+                "⚡ ${target.uppercase()}"
+            } else {
+                "⚡ REPLACE"
+            }
+            return ParsedCommand(
+                kind = DrillCommandKind.SUBJECT_SWAP,
+                rawToken = target.lowercase(),
+                badgeText = badge,
+                detailText = trimmed,
+            )
+        }
 
         val matchedKind = when {
             "negative" in lower -> DrillCommandKind.NEGATIVE

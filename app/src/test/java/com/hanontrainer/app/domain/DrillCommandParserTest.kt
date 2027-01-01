@@ -276,4 +276,27 @@ class DrillCommandParserTest {
         assertEquals(1, nearMerged[1].occurrences.size)
         assertEquals(1, nearMerged[2].occurrences.size)
     }
+
+    @Test
+    fun parsesOriginalCueWhAndAskWithCommands() {
+        val whDirect = DrillCommandParser.parseOriginalCue("With whom?")
+        assertEquals(DrillCommandKind.WH_CUE, whDirect.kind)
+        assertEquals("⚡ WITH WHOM?", whDirect.badgeText)
+
+        val changeWhen = DrillCommandParser.parseOriginalCue("Change to when.")
+        assertEquals(DrillCommandKind.WH_CUE, changeWhen.kind)
+        assertEquals("⚡ WHEN?", changeWhen.badgeText)
+
+        val changeWhyPast = DrillCommandParser.parseOriginalCue("Change to why in the past.")
+        assertEquals(DrillCommandKind.WH_CUE, changeWhyPast.kind)
+        assertEquals("⚡ WHY?", changeWhyPast.badgeText)
+
+        val askHe = DrillCommandParser.parseOriginalCue("Ask with he.")
+        assertEquals(DrillCommandKind.SUBJECT_SWAP, askHe.kind)
+        assertEquals("⚡ HE", askHe.badgeText)
+
+        val past = DrillCommandParser.parseOriginalCue("Put it in the past tense.")
+        assertEquals(DrillCommandKind.PAST, past.kind)
+        assertEquals("⚡ PAST", past.badgeText)
+    }
 }

@@ -20,6 +20,7 @@ import com.hanontrainer.app.data.importer.ImportReport
 import com.hanontrainer.app.data.repository.HanonRepository
 import com.hanontrainer.app.domain.diagnostic.DiagnosticEngine
 import com.hanontrainer.app.domain.diagnostic.DiagnosticItemResult
+import com.hanontrainer.app.domain.diagnostic.DiagnosticMode
 import com.hanontrainer.app.domain.diagnostic.DiagnosticPrompt
 import com.hanontrainer.app.domain.diagnostics.AttentionFocus
 import com.hanontrainer.app.domain.diagnostics.TierWeaknessPlanner
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class DiagnosticPhase {
+    SETUP,
     READY,
     PLAYING_CUE,
     RECORDING,
@@ -67,10 +69,12 @@ enum class DiagnosticPhase {
 }
 
 data class DiagnosticSessionUiState(
-    val sessionTitle: String = "初回診断テスト",
+    val sessionTitle: String = "診断テスト",
+    val selectedMode: DiagnosticMode = DiagnosticMode.QUICK,
+    val excludeUnit0: Boolean = true,
     val prompts: List<DiagnosticPrompt> = emptyList(),
     val currentIndex: Int = 0,
-    val phase: DiagnosticPhase = DiagnosticPhase.READY,
+    val phase: DiagnosticPhase = DiagnosticPhase.SETUP,
     val currentResult: DiagnosticItemResult? = null,
     val results: List<DiagnosticItemResult> = emptyList(),
     val errorMessage: String? = null,
@@ -641,21 +645,115 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // === Diagnostic Test & Interleaved Weakness Mix & SRS Review ===
 
+    fun previewDiagnosticPromptCount(mode: DiagnosticMode, excludeUnit0: Boolean): Int {
+        val units = HanonCatalog.allCurriculumUnits.filter { !excludeUnit0 || it.unitNumber != 0 }
+        return when (mode) {
+            DiagnosticMode.QUICK -> 15.coerceAtMost(units.size)
+            DiagnosticMode.FULL -> units.size * 2
+        }
+    }
+
+    fun openDiagnosticSetup() {
+        diagnosticTts.stop()
+        recordingJob?.cancel()
+        _diagnosticState.update { prev ->
+            DiagnosticSessionUiState(
+                sessionTitle = "診断テストの準備",
+                selectedMode = prev.selectedMode,
+                excludeUnit0 = prev.excludeUnit0,
+                phase = DiagnosticPhase.SETUP,
+            )
+        }
+    }
+
+    fun updateDiagnosticSetup(mode: DiagnosticMode, excludeUnit0: Boolean) {
+        _diagnosticState.update {
+            it.copy(
+                selectedMode = mode,
+                excludeUnit0 = excludeUnit0,
+            )
+        }
+    }
+
+    fun confirmStartDiagnostic() {
+        val cur = _diagnosticState.value
+        val mode = cur.selectedMode
+        val excludeU0 = cur.excludeUnit0
+        diagnosticTts.stop()
+        recordingJob?.cancel()
+        val scripts = repository.getAllOriginalScripts()
+        val dueIds = dueSrsReviews.value.map { it.unitId }.toSet()
+        val prompts = when (mode) {
+            DiagnosticMode.QUICK -> DiagnosticEngine.sampleQuickPrompts(
+                scripts = scripts,
+                targetCount = 15,
+                excludeUnit0 = excludeU0,
+                srsReviewUnits = dueIds,
+            )
+            DiagnosticMode.FULL -> DiagnosticEngine.samplePrompts(
+                scripts = scripts,
+                promptsPerUnit = 2,
+                srsReviewUnits = dueIds,
+                excludeUnit0 = excludeU0,
+            )
+        }
+        val title = when (mode) {
+            DiagnosticMode.QUICK -> "クイック診断（${prompts.size}問）"
+            DiagnosticMode.FULL -> "フル診断（${prompts.size}問）"
+        }
+        _diagnosticState.value = DiagnosticSessionUiState(
+            sessionTitle = title,
+            selectedMode = mode,
+            excludeUnit0 = excludeU0,
+            prompts = prompts,
+            currentIndex = 0,
+            phase = DiagnosticPhase.READY,
+        )
+    }
+
+    fun skipCurrentDiagnosticUnit() {
+        diagnosticTts.stop()
+        micAudioRecorder.requestStop()
+        recordingJob?.cancel()
+        _diagnosticState.update { state ->
+            val currentUnit = state.currentPrompt?.unitNumber ?: return@update state
+            var nextIdx = state.currentIndex + 1
+            while (nextIdx < state.prompts.size && state.prompts[nextIdx].unitNumber == currentUnit) {
+                nextIdx++
+            }
+            if (nextIdx >= state.prompts.size) {
+                state.copy(phase = DiagnosticPhase.SUMMARY, currentResult = null, errorMessage = null)
+            } else {
+                state.copy(
+                    currentIndex = nextIdx,
+                    phase = DiagnosticPhase.READY,
+                    currentResult = null,
+                    errorMessage = null,
+                )
+            }
+        }
+    }
+
     fun startInitialDiagnostic(promptsPerUnit: Int = 2) {
         diagnosticTts.stop()
         recordingJob?.cancel()
         val scripts = repository.getAllOriginalScripts()
         val dueIds = dueSrsReviews.value.map { it.unitId }.toSet()
+        val excludeU0 = _diagnosticState.value.excludeUnit0
         val prompts = DiagnosticEngine.samplePrompts(
             scripts = scripts,
             promptsPerUnit = promptsPerUnit,
             srsReviewUnits = dueIds,
+            excludeUnit0 = excludeU0,
         )
-        _diagnosticState.value = DiagnosticSessionUiState(
-            sessionTitle = "初回診断テスト（全${HanonCatalog.allCurriculumUnits.size} Unit）",
+        _diagnosticState.value = _diagnosticState.value.copy(
+            sessionTitle = "フル診断（${prompts.size}問）",
             prompts = prompts,
             currentIndex = 0,
             phase = DiagnosticPhase.READY,
+            currentResult = null,
+            results = emptyList(),
+            errorMessage = null,
         )
     }
 
@@ -671,11 +769,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             unitFilter = dueIds,
             srsReviewUnits = dueIds,
         )
-        _diagnosticState.value = DiagnosticSessionUiState(
+        _diagnosticState.value = _diagnosticState.value.copy(
             sessionTitle = "SRS 抜き打ち復習テスト（${dueIds.size} Unit）",
             prompts = prompts,
             currentIndex = 0,
             phase = DiagnosticPhase.READY,
+            currentResult = null,
+            results = emptyList(),
+            errorMessage = null,
         )
     }
 
@@ -705,20 +806,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 expectedAnswerJa = item.answerJa,
                 modelSentence = item.modelSentence,
                 isSrsReview = item.isSrsReview,
+                modelSentenceJa = item.modelSentenceJa,
             )
         }
-        _diagnosticState.value = DiagnosticSessionUiState(
+        _diagnosticState.value = _diagnosticState.value.copy(
             sessionTitle = "弱点ミックス交互練習（${(focusIds + dueIds).distinct().size} Unit）",
             prompts = prompts,
             currentIndex = 0,
             phase = DiagnosticPhase.READY,
+            currentResult = null,
+            results = emptyList(),
+            errorMessage = null,
         )
     }
 
     fun playCurrentDiagnosticCue(autoStartMic: Boolean) {
         val prompt = _diagnosticState.value.currentPrompt ?: return
         _diagnosticState.update { it.copy(phase = DiagnosticPhase.PLAYING_CUE, errorMessage = null) }
-        val spokenText = "Model. ${prompt.modelSentence} ${prompt.cue}"
+        val spokenText = DiagnosticEngine.buildSpokenCueText(prompt)
         val started = diagnosticTts.speakWithCompletion(spokenText, AudioSourceType.UK_FEMALE) {
             if (autoStartMic) {
                 startDiagnosticRecording()
@@ -730,7 +835,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _diagnosticState.update {
                 it.copy(
                     phase = DiagnosticPhase.READY,
-                    errorMessage = "端末TTSが準備中です。もう一度タップするか、録音・手動判定で進めてください。",
+                    errorMessage = "端末TTSが準備中です。もう一度タップするか、下の手動判定で進めてください。",
                 )
             }
         }

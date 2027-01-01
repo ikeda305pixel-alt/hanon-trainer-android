@@ -5,10 +5,17 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,9 +38,11 @@ import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,8 +55,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,9 +72,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.hanontrainer.app.domain.diagnostic.DiagnosticItemResult
+import com.hanontrainer.app.domain.diagnostic.DiagnosticMode
+import com.hanontrainer.app.domain.diagnostic.DiagnosticPrompt
+import com.hanontrainer.app.domain.diagnostic.DiagnosticTaskType
 import com.hanontrainer.app.domain.diagnostic.WordDiffKind
 import com.hanontrainer.app.domain.diagnostic.WordDiffToken
 import com.hanontrainer.app.domain.diagnostics.UnitMasteryOverview
@@ -82,8 +98,12 @@ fun DiagnosticScreen(
     micAmplitude: Float,
     isAsrModelInstalled: Boolean,
     focusTargets: List<UnitMasteryOverview>,
+    previewPromptCount: (DiagnosticMode, Boolean) -> Int,
+    onSelectMode: (DiagnosticMode) -> Unit,
+    onToggleExcludeUnit0: (Boolean) -> Unit,
+    onConfirmStart: () -> Unit,
+    onSkipCurrentUnit: () -> Unit,
     onPlayCue: (autoStartMic: Boolean) -> Unit,
-    onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
     onOverrideResult: (MasteryStatus) -> Unit,
     onManualSubmit: (MasteryStatus) -> Unit,
@@ -100,13 +120,12 @@ fun DiagnosticScreen(
         )
     }
 
+    // 1タップ「▶ 再生して回答スタート」から権限許可後に途切れず再生→自動録音へ進める
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasMicPermission = granted
-        if (granted) {
-            onStartRecording()
-        }
+        onPlayCue(granted && isAsrModelInstalled)
     }
 
     Column(
@@ -114,8 +133,22 @@ fun DiagnosticScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (state.phase == DiagnosticPhase.SETUP) {
+            DiagnosticSetupView(
+                selectedMode = state.selectedMode,
+                excludeUnit0 = state.excludeUnit0,
+                previewCount = previewPromptCount(state.selectedMode, state.excludeUnit0),
+                isAsrModelInstalled = isAsrModelInstalled,
+                onSelectMode = onSelectMode,
+                onToggleExcludeUnit0 = onToggleExcludeUnit0,
+                onConfirmStart = onConfirmStart,
+                onGoToSettings = onGoToSettings,
+            )
+            return@Column
+        }
+
         // セッションタイトル & 進捗バー
         val total = state.prompts.size.coerceAtLeast(1)
         val completedCount = if (state.phase == DiagnosticPhase.SUMMARY) {
@@ -129,8 +162,8 @@ fun DiagnosticScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -153,7 +186,7 @@ fun DiagnosticScreen(
                     progress = { (completedCount.toFloat() / total.toFloat()).coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(8.dp)
+                        .height(7.dp)
                         .clip(RoundedCornerShape(4.dp)),
                 )
             }
@@ -180,30 +213,41 @@ fun DiagnosticScreen(
             return@Column
         }
 
-        // 出題Unit情報（答えはネタバレしない）
         val tierInfo = GrammarTier.fromLevel(prompt.grammarTier)
-        Card(
+        val isRepeatTask = prompt.taskType == DiagnosticTaskType.REPEAT_CHECK
+
+        // 上部：テスト種別バッジ + Tier / Unit + 今回の目的（1行表示）
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = if (isRepeatTask) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        },
                     ) {
                         Text(
-                            text = tierInfo.shortLabel,
+                            text = prompt.taskType.badgeLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (isRepeatTask) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            },
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
                     }
@@ -212,7 +256,7 @@ fun DiagnosticScreen(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                     ) {
                         Text(
-                            text = "Unit ${prompt.unitNumber}",
+                            text = "${tierInfo.shortLabel}・Unit ${prompt.unitNumber}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -232,83 +276,185 @@ fun DiagnosticScreen(
                             )
                         }
                     }
+                    Spacer(Modifier.weight(1f))
+                    if (isRepeatTask && state.phase != DiagnosticPhase.RESULT) {
+                        TextButton(onClick = onSkipCurrentUnit) {
+                            Icon(Icons.Rounded.SkipNext, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(2.dp))
+                            Text("U0スキップ", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Text(
+                    text = prompt.taskType.oneLineGoal,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        // PlayerScreen 統一：独立命令文バー（常時表示）
+        DiagnosticCommandBar(
+            prompt = prompt,
+            phase = state.phase,
+            micAmplitude = micAmplitude,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        // ① 元の文カード（隠さずに大きく表示）
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (isRepeatTask) "① 発音・連結チェック" else "① 元の文 (BASE)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = prompt.unitTitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
 
-                Text(
-                    text = prompt.unitTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = prompt.grammarFocus,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                HorizontalDivider()
-
-                // スポイラーフリー領域：結果確定前は正解文を表示しない
-                when (state.phase) {
-                    DiagnosticPhase.READY,
-                    DiagnosticPhase.PLAYING_CUE,
-                    DiagnosticPhase.RECORDING,
-                    DiagnosticPhase.EVALUATING -> {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Text(
-                                    text = "音声キューを聞いて即答（スポイラー防止中）",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    text = "まず音声を聴き、2秒以内に英文を声に出してください。モデル文と正解文は回答後に表示されます。",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-
-                        if (!isAsrModelInstalled) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = AmberFair.copy(alpha = 0.16f),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(
-                                        text = "Whisper 音声認識モデルが未導入です。下の自己判定ボタンで進めるか、設定からモデルを取得すると自動遅延・一致率判定が有効になります。",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    OutlinedButton(onClick = onGoToSettings) {
-                                        Text("設定でモデルを取得", style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                            }
-                        }
+                if (isRepeatTask) {
+                    Text(
+                        text = prompt.grammarFocus,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "「▶ 再生して回答スタート」でお手本が流れます。聞こえた連結・弱形をそのまま真似して発話してください。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = prompt.modelSentence,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (prompt.modelSentenceJa.isNotBlank()) {
+                        Text(
+                            text = prompt.modelSentenceJa,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-
-                    DiagnosticPhase.RESULT -> {
-                        state.currentResult?.let { result ->
-                            NoticingResultView(
-                                result = result,
-                                onOverride = onOverrideResult,
-                            )
-                        }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    ) {
+                        Text(
+                            text = prompt.grammarFocus,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
                     }
+                }
+            }
+        }
 
-                    DiagnosticPhase.SUMMARY -> Unit
+        // ② 変換後の正解英文エリア（ここだけ隠す！）
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (state.phase == DiagnosticPhase.RESULT) {
+                    MaterialTheme.colorScheme.surface
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+                },
+            ),
+            border = if (state.phase == DiagnosticPhase.RESULT) {
+                null
+            } else {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f))
+            },
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (state.phase == DiagnosticPhase.RESULT) {
+                    state.currentResult?.let { result ->
+                        NoticingResultView(
+                            result = result,
+                            onOverride = onOverrideResult,
+                        )
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = if (isRepeatTask) {
+                                "② お手本フレーズ（回答後に表示）"
+                            } else {
+                                "② 変換後の正解英文（回答後に表示）"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Text(
+                        text = if (isRepeatTask) {
+                            "発話後にお手本英文と Whisper 認識の単語差分を確認できます。"
+                        } else {
+                            "上の元の文と命令バーを見て声に出すと、正解文と Whisper 認識差分がここに表示されます。"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        }
+
+        if (!isAsrModelInstalled && state.phase != DiagnosticPhase.RESULT) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = AmberFair.copy(alpha = 0.16f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = "Whisper未導入のため自動採点はオフです（音声再生＋下の手動判定で進めます）。",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onGoToSettings) {
+                        Text("取得", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -328,120 +474,81 @@ fun DiagnosticScreen(
             }
         }
 
-        // 操作パネル
+        // ③ 1タップ統一メイン操作ボタン
         when (state.phase) {
-            DiagnosticPhase.READY,
-            DiagnosticPhase.PLAYING_CUE -> {
+            DiagnosticPhase.READY -> {
                 Button(
                     onClick = {
-                        val canAutoMic = hasMicPermission && isAsrModelInstalled
-                        onPlayCue(canAutoMic)
+                        if (isAsrModelInstalled && !hasMicPermission) {
+                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        } else {
+                            onPlayCue(hasMicPermission && isAsrModelInstalled)
+                        }
                     },
-                    enabled = state.phase != DiagnosticPhase.PLAYING_CUE,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(56.dp),
                     shape = RoundedCornerShape(14.dp),
                 ) {
-                    Icon(
-                        imageVector = if (state.phase == DiagnosticPhase.PLAYING_CUE) {
-                            Icons.AutoMirrored.Rounded.VolumeUp
-                        } else {
-                            Icons.Rounded.PlayArrow
-                        },
-                        contentDescription = null,
-                    )
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (state.phase == DiagnosticPhase.PLAYING_CUE) {
-                            "キュー音声を再生中…"
+                        text = "再生して回答スタート",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                ManualSelfAssessRow(onManualSubmit = onManualSubmit)
+            }
+
+            DiagnosticPhase.PLAYING_CUE -> {
+                Button(
+                    onClick = {},
+                    enabled = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (hasMicPermission && isAsrModelInstalled) {
+                            "音声再生中…（終了後に自動録音）"
                         } else {
-                            "音声キューを再生して開始"
+                            "音声再生中…"
                         },
                         fontWeight = FontWeight.Bold,
                     )
                 }
-
-                OutlinedButton(
-                    onClick = {
-                        if (!hasMicPermission) {
-                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        } else {
-                            onStartRecording()
-                        }
-                    },
-                    enabled = isAsrModelInstalled,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                ) {
-                    Icon(Icons.Rounded.Mic, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("録音のみ即開始（Whisper判定）")
-                }
-
                 ManualSelfAssessRow(onManualSubmit = onManualSubmit)
             }
 
             DiagnosticPhase.RECORDING -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, RosePoor),
-                    colors = CardDefaults.cardColors(containerColor = RosePoor.copy(alpha = 0.08f)),
+                Button(
+                    onClick = onStopRecording,
+                    colors = ButtonDefaults.buttonColors(containerColor = RosePoor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(14.dp),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = RosePoor)
-                            Text(
-                                text = "聞き取り中… 話し終えると自動停止",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = RosePoor,
-                            )
-                        }
-                        LinearProgressIndicator(
-                            progress = { micAmplitude.coerceIn(0.05f, 1f) },
-                            color = RosePoor,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .clip(RoundedCornerShape(5.dp)),
-                        )
-                        Button(
-                            onClick = onStopRecording,
-                            colors = ButtonDefaults.buttonColors(containerColor = RosePoor),
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(Icons.Rounded.Stop, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("発話を終えて判定する", fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    Icon(Icons.Rounded.Stop, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("発話を終えて判定する", fontWeight = FontWeight.Bold)
                 }
             }
 
             DiagnosticPhase.EVALUATING -> {
-                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(18.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 3.dp)
                         Spacer(Modifier.width(12.dp))
                         Text("Whisper ASR & 反応潜時を解析中…", fontWeight = FontWeight.Bold)
                     }
@@ -453,7 +560,7 @@ fun DiagnosticScreen(
                     onClick = onNextPrompt,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(56.dp),
                     shape = RoundedCornerShape(14.dp),
                 ) {
                     Text(
@@ -469,7 +576,333 @@ fun DiagnosticScreen(
                 }
             }
 
-            DiagnosticPhase.SUMMARY -> Unit
+            DiagnosticPhase.SETUP, DiagnosticPhase.SUMMARY -> Unit
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticSetupView(
+    selectedMode: DiagnosticMode,
+    excludeUnit0: Boolean,
+    previewCount: Int,
+    isAsrModelInstalled: Boolean,
+    onSelectMode: (DiagnosticMode) -> Unit,
+    onToggleExcludeUnit0: (Boolean) -> Unit,
+    onConfirmStart: () -> Unit,
+    onGoToSettings: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        ) {
+            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.Quiz, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text(
+                        text = "診断テストの設定",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                Text(
+                    text = "元の文と命令バーを見ながら2秒以内に発話します。隠れるのは「変換後の正解英文」だけです。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                )
+            }
+        }
+
+        Text(
+            text = "出題モードを選択",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
+
+        DiagnosticMode.entries.forEach { mode ->
+            val selected = selectedMode == mode
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelectMode(mode) },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selected) {
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+                ),
+                border = if (selected) {
+                    BorderStroke(1.8.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.22f))
+                },
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = selected, onClick = { onSelectMode(mode) })
+                    Spacer(Modifier.width(4.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(mode.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            if (mode == DiagnosticMode.QUICK) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = EmeraldGood.copy(alpha = 0.2f),
+                                ) {
+                                    Text(
+                                        text = "おすすめ",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = EmeraldGood,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = mode.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = "Unit 0（発音・連結リピート）を除外",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "文法変換ドリルだけ診断したい場合はONのままにします（OFFでも「リピート確認」として出題・スキップ可）。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = excludeUnit0,
+                    onCheckedChange = onToggleExcludeUnit0,
+                )
+            }
+        }
+
+        if (!isAsrModelInstalled) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = AmberFair.copy(alpha = 0.16f),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Whisper モデル未導入です。手動判定で始めることもできます。",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onGoToSettings) {
+                        Text("設定へ", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        Button(
+            onClick = onConfirmStart,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "診断をスタート（${previewCount}問）",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+/**
+ * PlayerScreen の DedicatedCommandStatusBar と構造・配色の統一を取った独立命令文バー。
+ */
+@Composable
+private fun DiagnosticCommandBar(
+    prompt: DiagnosticPrompt,
+    phase: DiagnosticPhase,
+    micAmplitude: Float,
+    modifier: Modifier = Modifier,
+) {
+    val isRecording = phase == DiagnosticPhase.RECORDING
+    val isResult = phase == DiagnosticPhase.RESULT
+    val isRepeat = prompt.taskType == DiagnosticTaskType.REPEAT_CHECK
+
+    val pulseAlpha = if (isRecording) {
+        val transition = rememberInfiniteTransition(label = "diagCmdPulse")
+        val a by transition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(480, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "diagCmdBorder",
+        )
+        a
+    } else 1f
+
+    val bgColor = when {
+        isResult -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.82f)
+        isRecording -> RosePoor.copy(alpha = 0.12f)
+        isRepeat -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f)
+        else -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f)
+    }
+    val borderColor = when {
+        isResult -> EmeraldGood
+        isRecording -> RosePoor.copy(alpha = pulseAlpha)
+        isRepeat -> MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+        else -> AmberAccent
+    }
+    val badgeBg = when {
+        isResult -> EmeraldGood
+        isRecording -> RosePoor
+        isRepeat -> MaterialTheme.colorScheme.primary
+        else -> AmberAccent
+    }
+    val badgeFg = if (isRepeat || isRecording) Color.White else Color(0xFF1A1400)
+    val phaseLabel = when (phase) {
+        DiagnosticPhase.READY -> "待機"
+        DiagnosticPhase.PLAYING_CUE -> "再生中"
+        DiagnosticPhase.RECORDING -> "録音中"
+        DiagnosticPhase.EVALUATING -> "解析中"
+        DiagnosticPhase.RESULT -> "解答確認"
+        DiagnosticPhase.SETUP, DiagnosticPhase.SUMMARY -> ""
+    }
+    val phaseColor = when (phase) {
+        DiagnosticPhase.RECORDING -> RosePoor
+        DiagnosticPhase.RESULT -> EmeraldGood
+        DiagnosticPhase.PLAYING_CUE -> MaterialTheme.colorScheme.primary
+        else -> AmberAccent
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = bgColor,
+        border = BorderStroke(1.8.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = badgeBg,
+                ) {
+                    Text(
+                        text = prompt.commandBadge,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = badgeFg,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = prompt.cue,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (prompt.cueJa.isNotBlank()) {
+                        Text(
+                            text = prompt.cueJa,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (phaseLabel.isNotBlank()) {
+                    Text(
+                        text = phaseLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = phaseColor,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+
+            if (isRecording) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        Icons.Rounded.GraphicEq,
+                        contentDescription = null,
+                        tint = RosePoor,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    LinearProgressIndicator(
+                        progress = { micAmplitude.coerceIn(0.06f, 1f) },
+                        color = RosePoor,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                    )
+                    Text(
+                        text = "自動停止",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RosePoor,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
     }
 }
@@ -480,7 +913,7 @@ private fun ManualSelfAssessRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = "音声認識なしで手動判定して進む:",
+            text = "録音なしで手動判定（補助）:",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -557,29 +990,34 @@ private fun NoticingResultView(
                 )
             }
 
-            // キューと正解
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("元文: ${result.prompt.modelSentence}", style = MaterialTheme.typography.bodySmall)
-                    Text("指示: ${result.prompt.cue}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                    if (result.prompt.cueJa.isNotBlank()) {
-                        Text(result.prompt.cueJa, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    Text("正解文:", style = MaterialTheme.typography.labelSmall, color = EmeraldGood, fontWeight = FontWeight.Bold)
-                    Text(result.prompt.expectedAnswer, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                    if (result.prompt.expectedAnswerJa.isNotBlank()) {
-                        Text(result.prompt.expectedAnswerJa, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = if (result.prompt.taskType == DiagnosticTaskType.REPEAT_CHECK) {
+                        "② お手本フレーズ:"
+                    } else {
+                        "② 変換後の正解英文:"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = EmeraldGood,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = result.prompt.expectedAnswer,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (result.prompt.expectedAnswerJa.isNotBlank()) {
+                    Text(
+                        text = result.prompt.expectedAnswerJa,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
             // Noticing 単語差分ハイライト（ASR認識文 vs 正解文）
             if (result.diffTokens.isNotEmpty()) {
+                HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Noticing 単語差分（ASR認識 vs 正解）",

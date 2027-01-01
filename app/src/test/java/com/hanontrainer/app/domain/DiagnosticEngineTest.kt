@@ -103,6 +103,71 @@ class DiagnosticEngineTest {
         assertTrue("Expected onset near 600ms but got $detected", detected in 540L..660L)
     }
 
+    @Test
+    fun sampleQuickPromptsBalancesTiersAndRespectsExcludeUnit0() {
+        val scripts = buildList {
+            add(fakeScript("U0_P1", 0, tier = 1))
+            for (u in 1..5) add(fakeScript("U${u}_P1", u, tier = 1))
+            for (u in 6..11) add(fakeScript("U${u}_P1", u, tier = 2))
+            for (u in 20..25) add(fakeScript("U${u}_P1", u, tier = 3))
+            for (u in 31..35) add(fakeScript("U${u}_P1", u, tier = 4))
+        }
+
+        val quickExcl = DiagnosticEngine.sampleQuickPrompts(
+            scripts = scripts,
+            targetCount = 15,
+            excludeUnit0 = true,
+            seed = 42L,
+        )
+        assertEquals(15, quickExcl.size)
+        assertTrue(quickExcl.none { it.unitNumber == 0 })
+        val countsByTier = quickExcl.groupingBy { it.grammarTier }.eachCount()
+        assertEquals(4, countsByTier[1])
+        assertEquals(4, countsByTier[2])
+        assertEquals(4, countsByTier[3])
+        assertEquals(3, countsByTier[4])
+
+        val fullIncl = DiagnosticEngine.samplePrompts(scripts, promptsPerUnit = 2, excludeUnit0 = false, seed = 1L)
+        assertTrue(fullIncl.any { it.unitNumber == 0 })
+        val fullExcl = DiagnosticEngine.samplePrompts(scripts, promptsPerUnit = 2, excludeUnit0 = true, seed = 1L)
+        assertTrue(fullExcl.none { it.unitNumber == 0 })
+    }
+
+    @Test
+    fun unit0UsesRepeatCheckAndTransformChainsPreviousAnswer() {
+        val u0 = fakeScript("U0_P1", 0, tier = 1)
+        val u0Prompts = DiagnosticEngine.samplePrompts(listOf(u0), promptsPerUnit = 2, seed = 1L)
+        assertTrue(u0Prompts.all { it.taskType == com.hanontrainer.app.domain.diagnostic.DiagnosticTaskType.REPEAT_CHECK })
+        assertTrue(u0Prompts.all { it.commandBadge == "🔊 REPEAT" })
+        assertTrue(u0Prompts.all { DiagnosticEngine.buildSpokenCueText(it) == it.expectedAnswer })
+
+        val u1 = OriginalDrillScript(
+            id = "U1_P2",
+            unitNumber = 1,
+            patternIndex = 2,
+            title = "SV Negative & Question",
+            grammarFocus = "Aux + S + V?",
+            model = "Maya runs every day.",
+            modelJa = "マヤは毎日走ります。",
+            grammarTier = 1,
+            items = listOf(
+                OriginalCueItem("Say it with Ken.", "Ken で言ってください。", "Ken runs every day.", "ケンは毎日走ります。"),
+                OriginalCueItem("Make it negative.", "否定文にしてください。", "Ken doesn't run every day.", "ケンは毎日走りません。"),
+                OriginalCueItem("Make it a question.", "疑問文にしてください。", "Does Ken run every day?", "ケンは毎日走りますか？"),
+            ),
+        )
+        val u1Prompts = DiagnosticEngine.samplePrompts(listOf(u1), promptsPerUnit = 3, seed = 5L)
+        val i1 = u1Prompts.first { it.id == "U1_P2_I1" }
+        val i2 = u1Prompts.first { it.id == "U1_P2_I2" }
+        val i3 = u1Prompts.first { it.id == "U1_P2_I3" }
+        assertEquals("Maya runs every day.", i1.modelSentence)
+        assertEquals("Ken runs every day.", i2.modelSentence)
+        assertEquals("Ken doesn't run every day.", i3.modelSentence)
+        assertEquals("⚡ NEGATIVE", i2.commandBadge)
+        assertEquals("⚡ QUESTION", i3.commandBadge)
+        assertEquals("Ken runs every day. Make it negative.", DiagnosticEngine.buildSpokenCueText(i2))
+    }
+
     private fun fakeScript(id: String, unit: Int, tier: Int): OriginalDrillScript =
         OriginalDrillScript(
             id = id,

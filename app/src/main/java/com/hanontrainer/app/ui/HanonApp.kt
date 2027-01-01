@@ -118,6 +118,7 @@ fun HanonApp(viewModel: MainViewModel) {
                     Text(
                         when {
                             showSettings -> "設定・音声管理"
+                            showDiagnostic && diagnosticState.phase == DiagnosticPhase.SETUP -> "診断テストの準備"
                             showDiagnostic -> diagnosticState.sessionTitle
                             else -> "英語のハノン トレーナー"
                         }
@@ -197,8 +198,18 @@ fun HanonApp(viewModel: MainViewModel) {
                     micAmplitude = micAmplitude,
                     isAsrModelInstalled = asrModelState.isSelectedInstalled,
                     focusTargets = focusTargets,
+                    previewPromptCount = { mode, excludeU0 ->
+                        viewModel.previewDiagnosticPromptCount(mode, excludeU0)
+                    },
+                    onSelectMode = { mode ->
+                        viewModel.updateDiagnosticSetup(mode, diagnosticState.excludeUnit0)
+                    },
+                    onToggleExcludeUnit0 = { exclude ->
+                        viewModel.updateDiagnosticSetup(diagnosticState.selectedMode, exclude)
+                    },
+                    onConfirmStart = { viewModel.confirmStartDiagnostic() },
+                    onSkipCurrentUnit = { viewModel.skipCurrentDiagnosticUnit() },
                     onPlayCue = { autoMic -> viewModel.playCurrentDiagnosticCue(autoMic) },
-                    onStartRecording = { viewModel.startDiagnosticRecording() },
                     onStopRecording = { viewModel.stopDiagnosticRecording() },
                     onOverrideResult = { status -> viewModel.overrideDiagnosticResult(status) },
                     onManualSubmit = { status -> viewModel.submitManualDiagnosticResult(status) },
@@ -256,7 +267,7 @@ fun HanonApp(viewModel: MainViewModel) {
                         },
                         onOpenWeaknessClick = { currentTab = AppTab.WEAKNESS },
                         onStartDiagnosticClick = {
-                            viewModel.startInitialDiagnostic()
+                            viewModel.openDiagnosticSetup()
                             showDiagnostic = true
                         },
                         onStartWeaknessMixClick = {
@@ -348,7 +359,7 @@ fun HanonApp(viewModel: MainViewModel) {
                             currentTab = AppTab.PLAYER
                         },
                         onStartDiagnosticTest = {
-                            viewModel.startInitialDiagnostic()
+                            viewModel.openDiagnosticSetup()
                             showDiagnostic = true
                         },
                         onStartSrsReview = {

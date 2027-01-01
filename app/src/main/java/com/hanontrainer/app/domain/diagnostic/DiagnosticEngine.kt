@@ -2,9 +2,29 @@ package com.hanontrainer.app.domain.diagnostic
 
 import com.hanontrainer.app.data.accent.OriginalDrillScript
 import com.hanontrainer.app.domain.asr.AudioPcmUtils
+import com.hanontrainer.app.domain.asr.DrillCommandKind
+import com.hanontrainer.app.domain.asr.DrillCommandParser
+import com.hanontrainer.app.domain.asr.ParsedCommand
 import com.hanontrainer.app.domain.model.MasteryStatus
 import com.hanontrainer.app.domain.srs.SrsMasteryEngine
 import kotlin.random.Random
+
+enum class DiagnosticTaskType(
+    val badgeLabel: String,
+    val oneLineGoal: String,
+) {
+    TRANSFORM("変換ドリル", "元の文を命令どおりに変えて2秒以内に言ってください"),
+    REPEAT_CHECK("リピート確認", "お手本の音声を真似して連結・弱形をそのまま発話してください"),
+}
+
+enum class DiagnosticMode(
+    val label: String,
+    val shortLabel: String,
+    val description: String,
+) {
+    QUICK("クイック診断（15問）", "クイック15問", "Tier 1〜4 から代表15問を抽出（約3分）"),
+    FULL("フル診断（全Unit）", "フル全Unit", "対象全Unitから各2問を網羅チェック"),
+}
 
 data class DiagnosticPrompt(
     val id: String,
@@ -19,6 +39,14 @@ data class DiagnosticPrompt(
     val expectedAnswerJa: String,
     val modelSentence: String,
     val isSrsReview: Boolean = false,
+    val modelSentenceJa: String = "",
+    val taskType: DiagnosticTaskType = if (unitNumber == 0) {
+        DiagnosticTaskType.REPEAT_CHECK
+    } else {
+        DiagnosticTaskType.TRANSFORM
+    },
+    val commandBadge: String = DiagnosticEngine.resolveCommand(cue, taskType).badgeText,
+    val commandDetail: String = cue,
 )
 
 enum class WordDiffKind {
@@ -92,16 +120,77 @@ object DiagnosticEngine {
         "let's" to "let us",
     )
 
+    fun resolveCommand(cue: String, taskType: DiagnosticTaskType): ParsedCommand =
+        if (taskType == DiagnosticTaskType.REPEAT_CHECK) {
+            ParsedCommand(
+                kind = DrillCommandKind.CUSTOM_CUE,
+                rawToken = "repeat",
+                badgeText = "🔊 REPEAT",
+                detailText = cue,
+            )
+        } else {
+            DrillCommandParser.parseOriginalCue(cue)
+        }
+
+    fun buildSpokenCueText(prompt: DiagnosticPrompt): String =
+        if (prompt.taskType == DiagnosticTaskType.REPEAT_CHECK) {
+            prompt.expectedAnswer
+        } else {
+            val base = prompt.modelSentence.trim().trimEnd('.')
+            "$base. ${prompt.cue.trim()}"
+        }
+
+    private fun buildUnitPromptPool(
+        unitNumber: Int,
+        unitScripts: List<OriginalDrillScript>,
+        srsReviewUnits: Set<Int>,
+    ): List<DiagnosticPrompt> {
+        val taskType = if (unitNumber == 0) {
+            DiagnosticTaskType.REPEAT_CHECK
+        } else {
+            DiagnosticTaskType.TRANSFORM
+        }
+        return unitScripts.flatMap { script ->
+            script.items.mapIndexed { idx, item ->
+                val baseSentence = if (idx == 0) script.model else script.items[idx - 1].answer
+                val baseSentenceJa = if (idx == 0) script.modelJa else script.items[idx - 1].answerJa
+                val cmd = resolveCommand(item.cue, taskType)
+                DiagnosticPrompt(
+                    id = "${script.id}_I${idx + 1}",
+                    unitNumber = unitNumber,
+                    grammarTier = script.grammarTier,
+                    scriptId = script.id,
+                    unitTitle = script.title,
+                    grammarFocus = script.grammarFocus,
+                    cue = item.cue,
+                    cueJa = item.cueJa,
+                    expectedAnswer = item.answer,
+                    expectedAnswerJa = item.answerJa,
+                    modelSentence = baseSentence,
+                    isSrsReview = unitNumber in srsReviewUnits,
+                    modelSentenceJa = baseSentenceJa,
+                    taskType = taskType,
+                    commandBadge = cmd.badgeText,
+                    commandDetail = cmd.detailText.ifBlank { item.cue },
+                )
+            }
+        }
+    }
+
     fun samplePrompts(
         scripts: List<OriginalDrillScript>,
         promptsPerUnit: Int = 2,
         unitFilter: Set<Int>? = null,
         srsReviewUnits: Set<Int> = emptySet(),
+        excludeUnit0: Boolean = false,
         seed: Long? = null,
     ): List<DiagnosticPrompt> {
         val targetCount = promptsPerUnit.coerceIn(2, 3)
         val rng = seed?.let { Random(it) } ?: Random.Default
-        val filtered = scripts.filter { unitFilter == null || it.unitNumber in unitFilter }
+        val filtered = scripts.filter {
+            (unitFilter == null || it.unitNumber in unitFilter) &&
+                (!excludeUnit0 || it.unitNumber != 0)
+        }
         val byUnit = filtered.groupBy { it.unitNumber }
             .entries
             .sortedWith(
@@ -113,27 +202,72 @@ object DiagnosticEngine {
 
         return buildList {
             for ((unitNumber, unitScripts) in byUnit) {
-                val pool = unitScripts.flatMap { script ->
-                    script.items.mapIndexed { idx, item ->
-                        DiagnosticPrompt(
-                            id = "${script.id}_I${idx + 1}",
-                            unitNumber = unitNumber,
-                            grammarTier = script.grammarTier,
-                            scriptId = script.id,
-                            unitTitle = script.title,
-                            grammarFocus = script.grammarFocus,
-                            cue = item.cue,
-                            cueJa = item.cueJa,
-                            expectedAnswer = item.answer,
-                            expectedAnswerJa = item.answerJa,
-                            modelSentence = script.model,
-                            isSrsReview = unitNumber in srsReviewUnits,
-                        )
-                    }
-                }.shuffled(rng)
+                val pool = buildUnitPromptPool(unitNumber, unitScripts, srsReviewUnits).shuffled(rng)
                 addAll(pool.take(targetCount))
             }
         }
+    }
+
+    fun sampleQuickPrompts(
+        scripts: List<OriginalDrillScript>,
+        targetCount: Int = 15,
+        excludeUnit0: Boolean = true,
+        srsReviewUnits: Set<Int> = emptySet(),
+        seed: Long? = null,
+    ): List<DiagnosticPrompt> {
+        val safeTarget = targetCount.coerceAtLeast(1)
+        val rng = seed?.let { Random(it) } ?: Random.Default
+        val filtered = scripts.filter { !excludeUnit0 || it.unitNumber != 0 }
+        if (filtered.isEmpty()) return emptyList()
+
+        val byTier = filtered.groupBy { it.grammarTier }
+        val quotas = if (safeTarget == 15) {
+            mapOf(1 to 4, 2 to 4, 3 to 4, 4 to 3)
+        } else {
+            val base = safeTarget / 4
+            var rem = safeTarget % 4
+            (1..4).associateWith { tier ->
+                val extra = if (rem > 0) {
+                    rem--
+                    1
+                } else {
+                    0
+                }
+                base + extra
+            }
+        }
+
+        val selected = mutableListOf<DiagnosticPrompt>()
+        val leftoverPool = mutableListOf<DiagnosticPrompt>()
+
+        for (tier in 1..4) {
+            val tierScripts = byTier[tier].orEmpty()
+            val byUnit = tierScripts.groupBy { it.unitNumber }.entries.shuffled(rng)
+            val quota = quotas[tier] ?: 0
+            var pickedForTier = 0
+
+            val perUnitPools = byUnit.map { (u, uScripts) ->
+                buildUnitPromptPool(u, uScripts, srsReviewUnits).shuffled(rng).toMutableList()
+            }
+
+            // First pick 1 prompt per distinct unit within the tier
+            for (pool in perUnitPools) {
+                if (pool.isNotEmpty() && pickedForTier < quota) {
+                    selected.add(pool.removeAt(0))
+                    pickedForTier++
+                }
+                leftoverPool.addAll(pool)
+            }
+        }
+
+        // Top up from remaining pool if any tier had fewer distinct units than its quota
+        if (selected.size < safeTarget && leftoverPool.isNotEmpty()) {
+            val remaining = leftoverPool.shuffled(rng)
+            val needed = safeTarget - selected.size
+            selected.addAll(remaining.take(needed))
+        }
+
+        return selected.sortedWith(compareBy({ it.grammarTier }, { it.unitNumber }))
     }
 
     fun tokenize(text: String): List<String> {

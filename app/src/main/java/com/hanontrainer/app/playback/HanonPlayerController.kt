@@ -301,8 +301,62 @@ class HanonPlayerController(
         }
     }
 
+    fun startWeaknessMixAudioLoop(unitIds: List<Int>, tracks: List<AccentTrack>) {
+        if (unitIds.isEmpty()) {
+            _state.update { it.copy(infoMessage = "弱点ターゲットUnitがありません。") }
+            return
+        }
+        val poolByUnit = unitIds.distinct().associateWith { u ->
+            tracks.filter { it.unitNumber == u }.shuffled()
+        }.filterValues { it.isNotEmpty() }.toMutableMap()
+
+        if (poolByUnit.isEmpty()) {
+            _state.update { it.copy(infoMessage = "対象のUK/AUまたは標準コア音声パックを先に取得してください。") }
+            return
+        }
+
+        val interleaved = mutableListOf<AccentTrack>()
+        var lastUnit: Int? = null
+        while (poolByUnit.isNotEmpty()) {
+            val candidates = poolByUnit.keys.filter { it != lastUnit }.ifEmpty { poolByUnit.keys.toList() }
+            val pickUnit = candidates.shuffled().first()
+            val list = poolByUnit[pickUnit]!!.toMutableList()
+            interleaved.add(list.removeAt(0))
+            if (list.isEmpty()) poolByUnit.remove(pickUnit) else poolByUnit[pickUnit] = list
+            lastUnit = pickUnit
+        }
+
+        pauseJob?.cancel()
+        ttsFallback.stop()
+        lastUnitForAccent = interleaved.first().unitNumber
+        queue = interleaved.map {
+            QueueEntry(
+                drillId = "U${it.unitNumber}_01",
+                speedMode = SpeedMode.NATURAL,
+                accentTrack = it,
+            )
+        }
+        queueIndex = 0
+        _state.update {
+            it.copy(
+                loopMode = PlaybackLoopMode.WEAKNESS_MIX,
+                rotationEnabled = true,
+                loopCount = 0,
+                activeTagFilter = null,
+                abStartMs = null,
+                abEndMs = null,
+                activePinWindow = null,
+                errorMessage = null,
+                infoMessage = "弱点ミックス交互ループ (${interleaved.size}トラック / ${unitIds.distinct().size} Unit) を開始",
+            )
+        }
+        scope.launch {
+            loadAndPlayCurrent(overrideStartMs = 0L, incrementPlay = false)
+        }
+    }
+
     fun startAccentUnit(unitNumber: Int) {
-        val targetUnit = unitNumber.coerceIn(1, 19)
+        val targetUnit = unitNumber.coerceIn(1, HanonCatalog.MAX_CURRICULUM_UNIT)
         lastUnitForAccent = targetUnit
         val unitTracks = cachedAccentTracks.filter { it.unitNumber == targetUnit }
         if (unitTracks.isNotEmpty()) {
@@ -330,7 +384,7 @@ class HanonPlayerController(
 
     fun switchAudioSource(sourceType: AudioSourceType) {
         val currentDrill = _state.value.currentDrillId?.let { HanonCatalog.getDrill(it) }
-        val targetUnit = (currentDrill?.unitNumber ?: lastUnitForAccent).coerceIn(1, 19)
+        val targetUnit = (currentDrill?.unitNumber ?: lastUnitForAccent).coerceIn(1, HanonCatalog.MAX_CURRICULUM_UNIT)
         lastUnitForAccent = targetUnit
 
         if (sourceType == AudioSourceType.US_OFFICIAL) {
@@ -675,7 +729,7 @@ class HanonPlayerController(
                     ui.currentDrillId?.let { id -> repository.incrementPlayCount(id) }
                 }
             }
-            PlaybackLoopMode.WEAK_DRILLS, PlaybackLoopMode.TAG_TRAINING -> {
+            PlaybackLoopMode.WEAK_DRILLS, PlaybackLoopMode.TAG_TRAINING, PlaybackLoopMode.WEAKNESS_MIX -> {
                 if (queue.isNotEmpty()) {
                     val nextIdx = (queueIndex + 1) % queue.size
                     val completedCycle = nextIdx == 0

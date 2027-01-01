@@ -182,6 +182,16 @@ class SherpaOnnxTranscriber(
         return trimmed
     }
 
+    suspend fun transcribePcm(samples: FloatArray, spec: AsrModelSpec): String =
+        withContext(Dispatchers.Default) {
+            if (samples.isEmpty()) return@withContext ""
+            val normalized = AudioPcmUtils.peakNormalize(samples)
+            mutex.withLock {
+                val engine = ensureRecognizerLocked(spec)
+                decodeChunk(engine, normalized)
+            }
+        }
+
     suspend fun release() = mutex.withLock {
         recognizer?.release()
         recognizer = null

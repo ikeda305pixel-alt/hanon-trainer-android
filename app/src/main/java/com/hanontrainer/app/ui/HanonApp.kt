@@ -31,6 +31,7 @@ import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.SpeedMode
 import com.hanontrainer.app.ui.components.AttentionDetailSheet
 import com.hanontrainer.app.ui.components.QuickJumpSheet
+import com.hanontrainer.app.ui.screens.DiagnosticScreen
 import com.hanontrainer.app.ui.screens.DrillListScreen
 import com.hanontrainer.app.ui.screens.HomeScreen
 import com.hanontrainer.app.ui.screens.PlayerScreen
@@ -49,6 +50,7 @@ private enum class AppTab(val label: String, val icon: ImageVector) {
 fun HanonApp(viewModel: MainViewModel) {
     var currentTab by remember { mutableStateOf(AppTab.HOME) }
     var showSettings by remember { mutableStateOf(false) }
+    var showDiagnostic by remember { mutableStateOf(false) }
     var showQuickJump by remember { mutableStateOf(false) }
     var showAttentionDetail by remember { mutableStateOf(false) }
 
@@ -63,6 +65,7 @@ fun HanonApp(viewModel: MainViewModel) {
     val homeStats by viewModel.homeStats.collectAsState()
     val importState by viewModel.importState.collectAsState()
     val accentPackState by viewModel.accentPackState.collectAsState()
+    val standardPackState by viewModel.standardPackState.collectAsState()
     val asrModelState by viewModel.asrModelState.collectAsState()
     val trackTranscriptionState by viewModel.trackTranscriptionState.collectAsState()
     val batchTranscriptionState by viewModel.batchTranscriptionState.collectAsState()
@@ -70,6 +73,11 @@ fun HanonApp(viewModel: MainViewModel) {
     val currentTrackCoverage by viewModel.currentTrackCoverage.collectAsState()
     val topWeaknesses by viewModel.topWeaknesses.collectAsState()
     val attentionFocus by viewModel.attentionFocus.collectAsState()
+    val tierOverview by viewModel.tierOverviewList.collectAsState()
+    val focusTargets by viewModel.focusTargets.collectAsState()
+    val dueSrsReviews by viewModel.dueSrsReviews.collectAsState()
+    val diagnosticState by viewModel.diagnosticState.collectAsState()
+    val micAmplitude by viewModel.micAmplitude.collectAsState()
 
     val weakUnits = remember(topWeaknesses) {
         topWeaknesses.flatMap { it.affectedUnits }.toSet()
@@ -101,21 +109,36 @@ fun HanonApp(viewModel: MainViewModel) {
         folderPicker.launch(null)
     }
 
+    val isSubScreen = showSettings || showDiagnostic
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (showSettings) "設定・音声管理" else "英語のハノン 初級 トレーナー")
+                    Text(
+                        when {
+                            showSettings -> "設定・音声管理"
+                            showDiagnostic -> diagnosticState.sessionTitle
+                            else -> "英語のハノン トレーナー"
+                        }
+                    )
                 },
                 navigationIcon = {
-                    if (showSettings) {
-                        IconButton(onClick = { showSettings = false }) {
+                    if (isSubScreen) {
+                        IconButton(onClick = {
+                            if (showDiagnostic) {
+                                viewModel.stopDiagnosticSession()
+                                showDiagnostic = false
+                            } else {
+                                showSettings = false
+                            }
+                        }) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "戻る")
                         }
                     }
                 },
                 actions = {
-                    if (!showSettings) {
+                    if (!isSubScreen) {
                         IconButton(onClick = { showSettings = true }) {
                             Icon(Icons.Rounded.Settings, contentDescription = "設定")
                         }
@@ -124,7 +147,7 @@ fun HanonApp(viewModel: MainViewModel) {
             )
         },
         bottomBar = {
-            if (!showSettings) {
+            if (!isSubScreen) {
                 NavigationBar {
                     AppTab.entries.forEach { tab ->
                         NavigationBarItem(
@@ -139,12 +162,13 @@ fun HanonApp(viewModel: MainViewModel) {
         },
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
-            if (showSettings) {
-                SettingsScreen(
+            when {
+                showSettings -> SettingsScreen(
                     mappedAudioCount = homeStats.mappedAudioCount,
                     transcribedCount = homeStats.transcribedCount,
                     importState = importState,
                     accentPackState = accentPackState,
+                    standardPackState = standardPackState,
                     asrModelState = asrModelState,
                     batchTranscriptionState = batchTranscriptionState,
                     rotationEnabled = playerState.rotationEnabled,
@@ -160,18 +184,45 @@ fun HanonApp(viewModel: MainViewModel) {
                     onClearTranscriptsClick = { viewModel.clearAllTranscripts() },
                     onDownloadAccentPackClick = { viewModel.downloadAccentPack() },
                     onDeleteAccentPackClick = { viewModel.deleteAccentPack() },
+                    onDownloadStandardPackClick = { viewModel.downloadStandardPack() },
+                    onDeleteStandardPackClick = { viewModel.deleteStandardPack() },
                     onSetRotationEnabled = { viewModel.setRotationEnabled(it) },
                     onSetPauseSeconds = { viewModel.setPauseSeconds(it) },
                     onClearAudioClick = { viewModel.clearAudioOnly() },
                     onClearProgressClick = { viewModel.clearProgressAndPins() },
                 )
-            } else {
-                when (currentTab) {
+
+                showDiagnostic -> DiagnosticScreen(
+                    state = diagnosticState,
+                    micAmplitude = micAmplitude,
+                    isAsrModelInstalled = asrModelState.isSelectedInstalled,
+                    focusTargets = focusTargets,
+                    onPlayCue = { autoMic -> viewModel.playCurrentDiagnosticCue(autoMic) },
+                    onStartRecording = { viewModel.startDiagnosticRecording() },
+                    onStopRecording = { viewModel.stopDiagnosticRecording() },
+                    onOverrideResult = { status -> viewModel.overrideDiagnosticResult(status) },
+                    onManualSubmit = { status -> viewModel.submitManualDiagnosticResult(status) },
+                    onNextPrompt = { viewModel.nextDiagnosticPrompt() },
+                    onStartWeaknessMix = { viewModel.startWeaknessMixPractice() },
+                    onGoToSettings = {
+                        viewModel.stopDiagnosticSession()
+                        showDiagnostic = false
+                        showSettings = true
+                    },
+                    onExit = {
+                        viewModel.stopDiagnosticSession()
+                        showDiagnostic = false
+                    },
+                )
+
+                else -> when (currentTab) {
                     AppTab.HOME -> HomeScreen(
                         resumePoint = resumePoint,
                         stats = homeStats,
                         importState = importState,
                         attentionFocus = attentionFocus,
+                        focusTargets = focusTargets,
+                        dueSrsCount = dueSrsReviews.size,
                         currentUnit = currentUnit,
                         weakUnits = weakUnits,
                         onResumeClick = {
@@ -196,7 +247,7 @@ fun HanonApp(viewModel: MainViewModel) {
                             currentTab = AppTab.PLAYER
                         },
                         onMultiAccentClick = {
-                            if (accentPackState.installedTracks.isNotEmpty()) {
+                            if (accentPackState.installedTracks.isNotEmpty() || standardPackState.installedTracks.isNotEmpty()) {
                                 viewModel.startMultiAccentLoop()
                                 currentTab = AppTab.PLAYER
                             } else {
@@ -204,6 +255,18 @@ fun HanonApp(viewModel: MainViewModel) {
                             }
                         },
                         onOpenWeaknessClick = { currentTab = AppTab.WEAKNESS },
+                        onStartDiagnosticClick = {
+                            viewModel.startInitialDiagnostic()
+                            showDiagnostic = true
+                        },
+                        onStartWeaknessMixClick = {
+                            viewModel.startWeaknessMixPractice()
+                            showDiagnostic = true
+                        },
+                        onStartSrsReviewClick = {
+                            viewModel.startSrsSurpriseReview()
+                            showDiagnostic = true
+                        },
                     )
                     AppTab.DRILLS -> DrillListScreen(
                         audioMappings = audioMappings,
@@ -269,8 +332,12 @@ fun HanonApp(viewModel: MainViewModel) {
                     AppTab.WEAKNESS -> WeaknessScreen(
                         attentionFocus = attentionFocus,
                         topWeaknesses = topWeaknesses,
+                        tierOverview = tierOverview,
+                        focusTargets = focusTargets,
+                        dueSrsReviews = dueSrsReviews,
                         hasAudio = homeStats.mappedAudioCount > 0,
                         hasAccentPack = homeStats.accentTrackCount > 0,
+                        hasAnyAccentAudio = homeStats.accentTrackCount > 0 || homeStats.standardTrackCount > 0,
                         onOpenAttentionDetail = { showAttentionDetail = true },
                         onStartTagTraining = { tag ->
                             viewModel.startTagTrainingOpenBook(tag)
@@ -278,6 +345,22 @@ fun HanonApp(viewModel: MainViewModel) {
                         },
                         onStartAccentUnit = { unitNum ->
                             viewModel.startAccentForUnit(unitNum)
+                            currentTab = AppTab.PLAYER
+                        },
+                        onStartDiagnosticTest = {
+                            viewModel.startInitialDiagnostic()
+                            showDiagnostic = true
+                        },
+                        onStartSrsReview = {
+                            viewModel.startSrsSurpriseReview()
+                            showDiagnostic = true
+                        },
+                        onStartWeaknessMixPractice = {
+                            viewModel.startWeaknessMixPractice()
+                            showDiagnostic = true
+                        },
+                        onStartWeaknessMixAudio = {
+                            viewModel.startWeaknessMixAudioLoop()
                             currentTab = AppTab.PLAYER
                         },
                     )

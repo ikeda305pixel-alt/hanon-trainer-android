@@ -1,6 +1,7 @@
 package com.hanontrainer.app.data.accent
 
 import android.content.Context
+import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.LinguisticTag
 import org.json.JSONObject
 
@@ -21,18 +22,27 @@ data class OriginalDrillScript(
     val modelJa: String = "",
     val tags: List<LinguisticTag> = emptyList(),
     val items: List<OriginalCueItem>,
+    val grammarTier: Int = HanonCatalog.grammarTierForUnit(unitNumber),
 )
 
 /**
- * APK同梱 assets/original_drills_rich.json（優先）および original_drills.json から
- * Unit 0〜19 全40本の完全オリジナル類題スクリプト（和訳・文法タグ付き）を読み込むカタログ。
+ * APK同梱 assets/original_drills_rich.json（初級 Unit 0〜19・40本）および
+ * assets/standard_drills_rich.json（標準コア Unit 20〜36・34本）を読み込むカタログ。
  * 著作権保護のため、書籍の例文・訳文は一切含まない。
  */
 class OriginalDrillCatalog(context: Context) {
 
-    private val scripts: List<OriginalDrillScript> by lazy {
+    private val beginnerList: List<OriginalDrillScript> by lazy {
         val rich = loadFromAsset(context, "original_drills_rich.json")
         if (rich.isNotEmpty()) rich else loadFromAsset(context, "original_drills.json")
+    }
+
+    private val standardList: List<OriginalDrillScript> by lazy {
+        loadFromAsset(context, "standard_drills_rich.json")
+    }
+
+    private val scripts: List<OriginalDrillScript> by lazy {
+        beginnerList + standardList
     }
 
     private fun loadFromAsset(context: Context, assetName: String): List<OriginalDrillScript> =
@@ -43,6 +53,7 @@ class OriginalDrillCatalog(context: Context) {
             buildList {
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
+                    val unitNumber = obj.getInt("unit_number")
                     val itemsArr = obj.optJSONArray("items")
                     val items = buildList {
                         if (itemsArr != null) {
@@ -68,10 +79,11 @@ class OriginalDrillCatalog(context: Context) {
                             }
                         }
                     }
+                    val tier = obj.optInt("grammar_tier", HanonCatalog.grammarTierForUnit(unitNumber))
                     add(
                         OriginalDrillScript(
                             id = obj.getString("id"),
-                            unitNumber = obj.getInt("unit_number"),
+                            unitNumber = unitNumber,
                             patternIndex = obj.getInt("pattern_index"),
                             title = obj.getString("title"),
                             grammarFocus = obj.getString("grammar_focus"),
@@ -79,6 +91,7 @@ class OriginalDrillCatalog(context: Context) {
                             modelJa = obj.optString("model_ja", ""),
                             tags = tags,
                             items = items,
+                            grammarTier = tier,
                         )
                     )
                 }
@@ -97,6 +110,10 @@ class OriginalDrillCatalog(context: Context) {
 
     fun findForUnit(unitNumber: Int): List<OriginalDrillScript> =
         scripts.filter { it.unitNumber == unitNumber }
+
+    fun beginnerScripts(): List<OriginalDrillScript> = beginnerList
+
+    fun standardScripts(): List<OriginalDrillScript> = standardList
 
     fun allScripts(): List<OriginalDrillScript> = scripts
 }

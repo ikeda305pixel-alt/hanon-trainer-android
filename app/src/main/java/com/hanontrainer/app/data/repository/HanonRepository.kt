@@ -16,6 +16,7 @@ import com.hanontrainer.app.data.db.HanonDatabase
 import com.hanontrainer.app.data.db.StumblePinEntity
 import com.hanontrainer.app.data.db.TranscribedTrackKey
 import com.hanontrainer.app.data.db.TranscriptSegmentEntity
+import com.hanontrainer.app.data.db.UnitMasteryEntity
 import com.hanontrainer.app.data.importer.ImportProgress
 import com.hanontrainer.app.data.importer.ImportReport
 import com.hanontrainer.app.data.importer.OfficialAudioImporter
@@ -24,10 +25,13 @@ import com.hanontrainer.app.domain.model.AccentTrack
 import com.hanontrainer.app.domain.model.DrillProgressSnapshot
 import com.hanontrainer.app.domain.model.DrillRating
 import com.hanontrainer.app.domain.model.HanonCatalog
+import com.hanontrainer.app.domain.model.MasteryStatus
 import com.hanontrainer.app.domain.model.ResumePoint
 import com.hanontrainer.app.domain.model.SpeedMode
 import com.hanontrainer.app.domain.model.TextDisplayMode
 import com.hanontrainer.app.domain.model.TranscriptSegment
+import com.hanontrainer.app.domain.srs.SrsMasteryEngine
+import com.hanontrainer.app.domain.srs.UnitMastery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -93,6 +97,11 @@ class HanonRepository(context: Context) {
 
     val transcriptCoverageMapFlow: Flow<Map<String, com.hanontrainer.app.data.prefs.TranscriptCoverageMeta>> =
         prefs.transcriptCoverageMapFlow
+
+    val unitMasteryFlow: Flow<Map<Int, UnitMastery>> =
+        dao.observeAllUnitMastery().map { list ->
+            list.associate { it.unitId to it.toDomain() }
+        }
 
     // === Transcript & On-device ASR ===
 
@@ -198,26 +207,44 @@ class HanonRepository(context: Context) {
     ): com.hanontrainer.app.data.asr.TranscriptionSummary =
         transcriber.transcribeTrack(mapping, spec, onSegmentReady)
 
+    suspend fun transcribePcm(samples: FloatArray, spec: AsrModelSpec): String =
+        transcriber.transcribePcm(samples, spec)
+
     suspend fun releaseTranscriber() {
         transcriber.release()
     }
 
-    // === Accent Pack & Original Scripts ===
+    // === Accent Pack & Standard Core Pack & Original Scripts ===
 
     suspend fun downloadAccentPack(onProgress: (AccentDownloadProgress) -> Unit): List<AccentTrack> =
         accentPackManager.downloadAndInstall(onProgress = onProgress)
 
     suspend fun loadAccentTracks(): List<AccentTrack> = accentPackManager.loadInstalledTracks()
 
+    suspend fun downloadStandardPack(onProgress: (AccentDownloadProgress) -> Unit): List<AccentTrack> =
+        accentPackManager.downloadAndInstallStandardPack(onProgress = onProgress)
+
+    suspend fun loadStandardTracks(): List<AccentTrack> = accentPackManager.loadInstalledStandardTracks()
+
+    suspend fun loadAllAccentTracks(): List<AccentTrack> = accentPackManager.loadAllInstalledTracks()
+
     fun resolveAccentAudioFile(track: AccentTrack): File = accentPackManager.resolveAudioFile(track)
 
     suspend fun deleteAccentPack() = accentPackManager.deletePack()
+
+    suspend fun deleteStandardPack() = accentPackManager.deleteStandardPack()
 
     fun findOriginalScriptByTrackId(trackId: String?): OriginalDrillScript? =
         originalDrillCatalog.findByTrackId(trackId)
 
     fun findOriginalScriptsForUnit(unitNumber: Int): List<OriginalDrillScript> =
         originalDrillCatalog.findForUnit(unitNumber)
+
+    fun getAllOriginalScripts(): List<OriginalDrillScript> =
+        originalDrillCatalog.allScripts()
+
+    fun getStandardOriginalScripts(): List<OriginalDrillScript> =
+        originalDrillCatalog.standardScripts()
 
     // === Prefs ===
 
@@ -362,11 +389,56 @@ class HanonRepository(context: Context) {
         dao.clearAudioMappings()
     }
 
+    suspend fun recordUnitMasteryAttempt(
+        unitId: Int,
+        grammarTier: Int,
+        latencyMs: Long,
+        matchRatio: Float,
+        nowEpochMs: Long = System.currentTimeMillis(),
+        statusOverride: MasteryStatus? = null,
+    ): UnitMastery {
+        val current = dao.getUnitMastery(unitId)?.toDomain()
+        val updated = SrsMasteryEngine.recordAttempt(
+            current = current,
+            unitId = unitId,
+            grammarTier = grammarTier,
+            latencyMs = latencyMs,
+            matchRatio = matchRatio,
+            nowEpochMs = nowEpochMs,
+            statusOverride = statusOverride,
+        )
+        dao.upsertUnitMastery(updated.toEntity())
+        return updated
+    }
+
     suspend fun clearProgressAndPins() {
         dao.clearProgress()
         dao.clearPins()
+        dao.clearUnitMastery()
         prefs.clear()
     }
+
+    private fun UnitMasteryEntity.toDomain(): UnitMastery =
+        UnitMastery(
+            unitId = unitId,
+            grammarTier = grammarTier,
+            status = runCatching { MasteryStatus.valueOf(status) }.getOrDefault(MasteryStatus.UNMASTERED),
+            avgLatencyMs = avgLatencyMs,
+            consecutivePassCount = consecutivePassCount,
+            nextReviewAtEpochMs = nextReviewAtEpochMs,
+            srsStage = srsStage,
+        )
+
+    private fun UnitMastery.toEntity(): UnitMasteryEntity =
+        UnitMasteryEntity(
+            unitId = unitId,
+            grammarTier = grammarTier,
+            status = status.name,
+            avgLatencyMs = avgLatencyMs,
+            consecutivePassCount = consecutivePassCount,
+            nextReviewAtEpochMs = nextReviewAtEpochMs,
+            srsStage = srsStage,
+        )
 
     private fun TranscriptSegmentEntity.toDomain(): TranscriptSegment =
         TranscriptSegment(

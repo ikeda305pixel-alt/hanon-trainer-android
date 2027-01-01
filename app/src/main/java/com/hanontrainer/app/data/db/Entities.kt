@@ -56,3 +56,14 @@ data class TranscriptSegmentEntity(
     val modelId: String,
     val updatedAt: Long,
 )
+
+@Entity(tableName = "unit_mastery")
+data class UnitMasteryEntity(
+    @PrimaryKey val unitId: Int,
+    val grammarTier: Int,
+    val status: String,
+    val avgLatencyMs: Long,
+    val consecutivePassCount: Int,
+    val nextReviewAtEpochMs: Long,
+    val srsStage: Int,
+)

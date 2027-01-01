@@ -31,6 +31,7 @@ data class AccentTrack(
     val grammarFocus: String,
     val relativeFilePath: String,
     val modelSentence: String,
+    val isStandardPack: Boolean = false,
 )
 
 data class AccentRotationConfig(

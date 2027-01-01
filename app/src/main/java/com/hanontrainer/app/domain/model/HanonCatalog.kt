@@ -8,27 +8,53 @@ package com.hanontrainer.app.domain.model
 object HanonCatalog {
 
     val units: List<HanonUnit> = listOf(
-        HanonUnit(0, HanonPart.FOUNDATION, "基礎の確認（品詞／英音法）", 15, hasSlowNatural = false),
-        HanonUnit(1, HanonPart.PART1, "第1文型（SV）・現在形", 9, hasSlowNatural = true),
-        HanonUnit(2, HanonPart.PART1, "第2文型（SVC）・過去形", 6, hasSlowNatural = true),
-        HanonUnit(3, HanonPart.PART1, "第3文型（SVO）・現在進行形／助動詞", 8, hasSlowNatural = true),
-        HanonUnit(4, HanonPart.PART1, "第4文型（SVOO）", 5, hasSlowNatural = true),
-        HanonUnit(5, HanonPart.PART1, "第5文型（SVOC）", 6, hasSlowNatural = true),
-        HanonUnit(6, HanonPart.PART2, "疑問詞（1）疑問代名詞", 9, hasSlowNatural = true),
-        HanonUnit(7, HanonPart.PART2, "疑問詞（2）疑問形容詞・疑問副詞", 11, hasSlowNatural = true),
-        HanonUnit(8, HanonPart.PART2, "受動態（1）", 4, hasSlowNatural = true),
-        HanonUnit(9, HanonPart.PART2, "受動態（2）", 6, hasSlowNatural = true),
-        HanonUnit(10, HanonPart.PART2, "現在完了形（1）〈継続〉／現在完了進行形", 7, hasSlowNatural = true),
-        HanonUnit(11, HanonPart.PART2, "現在完了形（2）〈完了（結果）・経験〉", 6, hasSlowNatural = true),
-        HanonUnit(12, HanonPart.PART2, "命令文・否定疑問文・付加疑問文", 8, hasSlowNatural = true),
-        HanonUnit(13, HanonPart.PART3, "不定詞（1）名詞的用法", 7, hasSlowNatural = true),
-        HanonUnit(14, HanonPart.PART3, "不定詞（2）不定詞と動名詞", 6, hasSlowNatural = true),
-        HanonUnit(15, HanonPart.PART3, "不定詞（3）形容詞的用法", 5, hasSlowNatural = true),
-        HanonUnit(16, HanonPart.PART3, "不定詞（4）副詞的用法", 6, hasSlowNatural = true),
-        HanonUnit(17, HanonPart.PART3, "分詞（1）形容詞的用法", 3, hasSlowNatural = true),
-        HanonUnit(18, HanonPart.PART3, "分詞（2）副詞的用法（分詞構文）①", 3, hasSlowNatural = true),
-        HanonUnit(19, HanonPart.PART3, "分詞（2）副詞的用法（分詞構文）②", 4, hasSlowNatural = true),
+        HanonUnit(0, HanonPart.FOUNDATION, "基礎の確認（品詞／英音法）", 15, hasSlowNatural = false, grammarTier = 1),
+        HanonUnit(1, HanonPart.PART1, "第1文型（SV）・現在形", 9, hasSlowNatural = true, grammarTier = 1),
+        HanonUnit(2, HanonPart.PART1, "第2文型（SVC）・過去形", 6, hasSlowNatural = true, grammarTier = 1),
+        HanonUnit(3, HanonPart.PART1, "第3文型（SVO）・現在進行形／助動詞", 8, hasSlowNatural = true, grammarTier = 1),
+        HanonUnit(4, HanonPart.PART1, "第4文型（SVOO）", 5, hasSlowNatural = true, grammarTier = 1),
+        HanonUnit(5, HanonPart.PART1, "第5文型（SVOC）", 6, hasSlowNatural = true, grammarTier = 1),
+        HanonUnit(6, HanonPart.PART2, "疑問詞（1）疑問代名詞", 9, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(7, HanonPart.PART2, "疑問詞（2）疑問形容詞・疑問副詞", 11, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(8, HanonPart.PART2, "受動態（1）", 4, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(9, HanonPart.PART2, "受動態（2）", 6, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(10, HanonPart.PART2, "現在完了形（1）〈継続〉／現在完了進行形", 7, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(11, HanonPart.PART2, "現在完了形（2）〈完了（結果）・経験〉", 6, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(12, HanonPart.PART2, "命令文・否定疑問文・付加疑問文", 8, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(13, HanonPart.PART3, "不定詞（1）名詞的用法", 7, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(14, HanonPart.PART3, "不定詞（2）不定詞と動名詞", 6, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(15, HanonPart.PART3, "不定詞（3）形容詞的用法", 5, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(16, HanonPart.PART3, "不定詞（4）副詞的用法", 6, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(17, HanonPart.PART3, "分詞（1）形容詞的用法", 3, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(18, HanonPart.PART3, "分詞（2）副詞的用法（分詞構文）①", 3, hasSlowNatural = true, grammarTier = 2),
+        HanonUnit(19, HanonPart.PART3, "分詞（2）副詞的用法（分詞構文）②", 4, hasSlowNatural = true, grammarTier = 2),
     )
+
+    val standardUnits: List<HanonUnit> = listOf(
+        // Tier 3: 接続・間接・比較・完了拡張・話法
+        HanonUnit(20, HanonPart.STANDARD_TIER3, "接続詞（1）時・条件", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(21, HanonPart.STANDARD_TIER3, "接続詞（2）理由・譲歩", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(22, HanonPart.STANDARD_TIER3, "名詞節・that節", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(23, HanonPart.STANDARD_TIER3, "間接疑問文（1）疑問詞節", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(24, HanonPart.STANDARD_TIER3, "間接疑問文（2）whether / if 節", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(25, HanonPart.STANDARD_TIER3, "比較（1）原級・比較級", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(26, HanonPart.STANDARD_TIER3, "比較（2）最上級・比較強調", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(27, HanonPart.STANDARD_TIER3, "過去完了形（had + V-en）", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(28, HanonPart.STANDARD_TIER3, "未来完了形・未来進行形", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(29, HanonPart.STANDARD_TIER3, "時制の一致・間接話法（1）平叙文", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        HanonUnit(30, HanonPart.STANDARD_TIER3, "間接話法（2）疑問・依頼・命令", 2, hasSlowNatural = false, grammarTier = 3, isStandardExtension = true),
+        // Tier 4: 関係詞・仮定法
+        HanonUnit(31, HanonPart.STANDARD_TIER4, "関係代名詞（1）主格", 2, hasSlowNatural = false, grammarTier = 4, isStandardExtension = true),
+        HanonUnit(32, HanonPart.STANDARD_TIER4, "関係代名詞（2）目的格・省略", 2, hasSlowNatural = false, grammarTier = 4, isStandardExtension = true),
+        HanonUnit(33, HanonPart.STANDARD_TIER4, "関係代名詞（3）所有格 whose・非制限", 2, hasSlowNatural = false, grammarTier = 4, isStandardExtension = true),
+        HanonUnit(34, HanonPart.STANDARD_TIER4, "関係副詞（where / when / why / way）", 2, hasSlowNatural = false, grammarTier = 4, isStandardExtension = true),
+        HanonUnit(35, HanonPart.STANDARD_TIER4, "仮定法過去", 2, hasSlowNatural = false, grammarTier = 4, isStandardExtension = true),
+        HanonUnit(36, HanonPart.STANDARD_TIER4, "仮定法過去完了・wish / as if", 2, hasSlowNatural = false, grammarTier = 4, isStandardExtension = true),
+    )
+
+    val allCurriculumUnits: List<HanonUnit> = units + standardUnits
+
+    const val MAX_CURRICULUM_UNIT: Int = 36
 
     val drills: List<HanonDrill> = units.flatMap { unit ->
         (1..unit.drillCount).map { drillNumber ->
@@ -54,6 +80,7 @@ object HanonCatalog {
     }
 
     private val unitMap: Map<Int, HanonUnit> = units.associateBy { it.unitNumber }
+    private val curriculumUnitMap: Map<Int, HanonUnit> = allCurriculumUnits.associateBy { it.unitNumber }
     private val drillMap: Map<String, HanonDrill> = drills.associateBy { it.id }
 
     const val TOTAL_DRILLS: Int = 134
@@ -64,6 +91,16 @@ object HanonCatalog {
         "U${unitNumber}_${drillNumber.toString().padStart(2, '0')}"
 
     fun getUnit(unitNumber: Int): HanonUnit? = unitMap[unitNumber]
+
+    fun getCurriculumUnit(unitNumber: Int): HanonUnit? = curriculumUnitMap[unitNumber]
+
+    fun grammarTierForUnit(unitNumber: Int): Int =
+        curriculumUnitMap[unitNumber]?.grammarTier ?: when {
+            unitNumber <= 5 -> 1
+            unitNumber <= 19 -> 2
+            unitNumber <= 30 -> 3
+            else -> 4
+        }
 
     fun getDrill(drillId: String): HanonDrill? = drillMap[drillId]
 

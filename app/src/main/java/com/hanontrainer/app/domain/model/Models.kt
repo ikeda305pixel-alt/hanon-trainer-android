@@ -1,10 +1,40 @@
 package com.hanontrainer.app.domain.model
 
-enum class HanonPart(val title: String, val shortTitle: String) {
+enum class HanonPart(
+    val title: String,
+    val shortTitle: String,
+    val isOfficial: Boolean = true,
+) {
     FOUNDATION("Unit 0 基礎の確認", "基礎"),
     PART1("第1部 英語の基本構造を習得する", "第1部"),
     PART2("第2部 より豊かに英語を表現する", "第2部"),
     PART3("第3部 より高度に英語を表現する", "第3部"),
+    STANDARD_TIER3("標準コア（Tier 3）接続・間接・比較・完了・話法", "標準T3", isOfficial = false),
+    STANDARD_TIER4("標準コア（Tier 4）関係詞・仮定法", "標準T4", isOfficial = false),
+}
+
+enum class GrammarTier(
+    val level: Int,
+    val label: String,
+    val shortLabel: String,
+    val summary: String,
+) {
+    TIER_1(1, "Tier 1: 語・基本5文型・時制", "Tier 1", "品詞・英音法・SV/SVC/SVO/SVOO/SVOC・現在/過去/進行・助動詞"),
+    TIER_2(2, "Tier 2: 疑問・受動・完了・準動詞", "Tier 2", "疑問詞・受動態・現在完了・命令/付加疑問・不定詞・分詞"),
+    TIER_3(3, "Tier 3: 接続・間接・比較・完了拡張・話法", "Tier 3", "接続詞・名詞節・間接疑問・比較・過去/未来完了・間接話法"),
+    TIER_4(4, "Tier 4: 関係詞・仮定法", "Tier 4", "関係代名詞・関係副詞・仮定法過去/過去完了・wish"),
+    ;
+
+    companion object {
+        fun fromLevel(level: Int): GrammarTier =
+            entries.firstOrNull { it.level == level } ?: TIER_1
+    }
+}
+
+enum class MasteryStatus(val label: String, val shortLabel: String) {
+    UNMASTERED("未定着", "未定着"),
+    PROCEDURAL("手続き化中（遅延）", "遅延"),
+    AUTOMATED("自動化済み", "自動化"),
 }
 
 enum class SpeedMode(val label: String) {
@@ -151,6 +181,8 @@ data class HanonUnit(
     val title: String,
     val drillCount: Int,
     val hasSlowNatural: Boolean,
+    val grammarTier: Int = 1,
+    val isStandardExtension: Boolean = false,
 )
 
 data class HanonDrill(
@@ -172,6 +204,7 @@ enum class PlaybackLoopMode(val label: String) {
     WEAK_DRILLS("弱点ドリルループ"),
     PIN_FOCUS("ピン集中ループ"),
     TAG_TRAINING("弱点タグ特訓"),
+    WEAKNESS_MIX("弱点ミックス交互特訓"),
 }
 
 data class DrillProgressSnapshot(

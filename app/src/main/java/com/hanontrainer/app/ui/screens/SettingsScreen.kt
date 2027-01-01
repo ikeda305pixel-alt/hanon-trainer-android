@@ -52,6 +52,7 @@ fun SettingsScreen(
     transcribedCount: Int,
     importState: ImportUiState,
     accentPackState: AccentPackUiState,
+    standardPackState: AccentPackUiState,
     asrModelState: AsrModelUiState,
     batchTranscriptionState: BatchTranscriptionState,
     rotationEnabled: Boolean,
@@ -67,6 +68,8 @@ fun SettingsScreen(
     onClearTranscriptsClick: () -> Unit,
     onDownloadAccentPackClick: () -> Unit,
     onDeleteAccentPackClick: () -> Unit,
+    onDownloadStandardPackClick: () -> Unit,
+    onDeleteStandardPackClick: () -> Unit,
     onSetRotationEnabled: (Boolean) -> Unit,
     onSetPauseSeconds: (Float) -> Unit,
     onClearAudioClick: () -> Unit,
@@ -445,6 +448,93 @@ fun SettingsScreen(
                             label = { Text("${if (sec == 0f) "0" else "%.1f".format(sec)}s", style = MaterialTheme.typography.labelSmall) },
                             modifier = Modifier.weight(1f),
                         )
+                    }
+                }
+            }
+        }
+
+        // 標準コア範囲（Tier 3〜4）UK / AU 4話者パック（standard-pack-v1）
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "標準コア範囲パック（Unit 20〜36 / Tier 3〜4・無料）",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "接続詞・名詞節・間接疑問・比較・過去/未来完了・間接話法・関係詞・仮定法の完全オリジナル類題34本×4話者（計136トラック）を GitHub Releases (standard-pack-v1) から1タップ取得します。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Text(
+                    text = "導入済み: ${standardPackState.installedTracks.size} トラック",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (standardPackState.installedTracks.isNotEmpty()) EmeraldGood else MaterialTheme.colorScheme.onSurface,
+                )
+
+                if (standardPackState.isDownloading) {
+                    val fraction = standardPackState.progress?.fraction
+                    if (fraction != null) {
+                        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    val p = standardPackState.progress
+                    Text(
+                        text = buildString {
+                            append(p?.phase ?: "準備中…")
+                            if (p != null && p.totalBytes > 0L) {
+                                append(" (%.1f / %.1f MB)".format(p.bytesRead / 1_048_576f, p.totalBytes / 1_048_576f))
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                standardPackState.statusMessage?.let { msg ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = EmeraldGood.copy(alpha = 0.14f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(msg, color = EmeraldGood, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+                    }
+                }
+
+                standardPackState.errorMessage?.let { err ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = RosePoor.copy(alpha = 0.15f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(err, color = RosePoor, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onDownloadStandardPackClick,
+                        enabled = !standardPackState.isDownloading,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (standardPackState.installedTracks.isNotEmpty()) "再取得" else "標準コアパック取得")
+                    }
+                    if (standardPackState.installedTracks.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = onDeleteStandardPackClick,
+                            enabled = !standardPackState.isDownloading,
+                        ) {
+                            Text("削除", color = RosePoor)
+                        }
                     }
                 }
             }

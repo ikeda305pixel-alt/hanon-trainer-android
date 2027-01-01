@@ -104,7 +104,7 @@ fun DrillListScreen(
                 onClick = { selectedPart = null },
                 label = { Text("全Unit") },
             )
-            HanonPart.entries.forEach { part ->
+            HanonPart.entries.filter { it.isOfficial }.forEach { part ->
                 FilterChip(
                     selected = selectedPart == part,
                     onClick = { selectedPart = if (selectedPart == part) null else part },

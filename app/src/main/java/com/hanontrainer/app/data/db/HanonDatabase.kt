@@ -13,8 +13,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DrillProgressEntity::class,
         StumblePinEntity::class,
         TranscriptSegmentEntity::class,
+        UnitMasteryEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class HanonDatabase : RoomDatabase() {
@@ -24,6 +25,9 @@ abstract class HanonDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: HanonDatabase? = null
+
+        const val MIGRATION_3_4_SQL: String =
+            "CREATE TABLE IF NOT EXISTS `unit_mastery` (`unitId` INTEGER NOT NULL, `grammarTier` INTEGER NOT NULL, `status` TEXT NOT NULL, `avgLatencyMs` INTEGER NOT NULL, `consecutivePassCount` INTEGER NOT NULL, `nextReviewAtEpochMs` INTEGER NOT NULL, `srsStage` INTEGER NOT NULL, PRIMARY KEY(`unitId`))"
 
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -57,6 +61,12 @@ abstract class HanonDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(MIGRATION_3_4_SQL)
+            }
+        }
+
         fun getInstance(context: Context): HanonDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -64,7 +74,7 @@ abstract class HanonDatabase : RoomDatabase() {
                     HanonDatabase::class.java,
                     "hanon_trainer.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

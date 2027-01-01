@@ -1,0 +1,1092 @@
+{
+  "version": "1",
+  "title": "Hanon-Style Standard Core Original UK & AU Practice Pack (Units 20-36, Tiers 3-4)",
+  "copyright_notice": "All drill scripts in this pack are 100% original sentences generated strictly for grammar pattern practice. No copyrighted book text or official audio is included.",
+  "pause_seconds": 2.5,
+  "speakers": [
+    {
+      "id": "uk_female",
+      "accent": "UK",
+      "gender": "female",
+      "display_name": "UK Female (Sonia)",
+      "voice": "en-GB-SoniaNeural"
+    },
+    {
+      "id": "uk_male",
+      "accent": "UK",
+      "gender": "male",
+      "display_name": "UK Male (Ryan)",
+      "voice": "en-GB-RyanNeural"
+    },
+    {
+      "id": "au_female",
+      "accent": "AU",
+      "gender": "female",
+      "display_name": "AU Female (Natasha)",
+      "voice": "en-AU-NatashaNeural"
+    },
+    {
+      "id": "au_male",
+      "accent": "AU",
+      "gender": "male",
+      "display_name": "AU Male (William)",
+      "voice": "en-AU-WilliamNeural"
+    }
+  ],
+  "drills": [
+    {
+      "id": "U20_P1",
+      "unit_number": 20,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Time Conjunctions (when / before / after)",
+      "grammar_focus": "when / before / after 節の現在形（未来の出来事も現在形）",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "I will call you when I reach the station.",
+      "model_ja": "駅に着いたら電話します。",
+      "items": [
+        {
+          "cue": "Change when to as soon as.",
+          "cue_ja": "when を as soon as に変えて言ってください。",
+          "answer": "I will call you as soon as I reach the station.",
+          "answer_ja": "駅に着き次第すぐ電話します。"
+        },
+        {
+          "cue": "Change reach the station to finish dinner.",
+          "cue_ja": "reach the station を finish dinner に変えて言ってください。",
+          "answer": "I will call you as soon as I finish dinner.",
+          "answer_ja": "夕食を終え次第すぐ電話します。"
+        },
+        {
+          "cue": "Start with before I leave the office.",
+          "cue_ja": "before I leave the office で始めて言ってください。",
+          "answer": "Before I leave the office, I will call you.",
+          "answer_ja": "オフィスを出る前に電話します。"
+        }
+      ]
+    },
+    {
+      "id": "U20_P2",
+      "unit_number": 20,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Condition Conjunctions (if / unless)",
+      "grammar_focus": "if / unless + 現在形, S + will + V",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "We will stay inside if it rains tomorrow.",
+      "model_ja": "明日雨が降ったら、中にいます。",
+      "items": [
+        {
+          "cue": "Change it rains to the wind gets strong.",
+          "cue_ja": "it rains を the wind gets strong に変えて言ってください。",
+          "answer": "We will stay inside if the wind gets strong.",
+          "answer_ja": "風が強くなったら、中にいます。"
+        },
+        {
+          "cue": "Use unless with the weather clears up.",
+          "cue_ja": "unless と the weather clears up を使って言ってください。",
+          "answer": "We will stay inside unless the weather clears up.",
+          "answer_ja": "天気が回復しない限り、中にいます。"
+        },
+        {
+          "cue": "Say it with you hurry as the condition.",
+          "cue_ja": "条件を you hurry にして「間に合わない」と言ってください。",
+          "answer": "You will miss the bus unless you hurry.",
+          "answer_ja": "急がないとバスに乗り遅れます。"
+        }
+      ]
+    },
+    {
+      "id": "U21_P1",
+      "unit_number": 21,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Reason Conjunctions (because / since)",
+      "grammar_focus": "主節 + because / since + 理由節",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "She canceled the picnic because the forecast looked bad.",
+      "model_ja": "予報が悪かったので、彼女はピクニックを中止しました。",
+      "items": [
+        {
+          "cue": "Change the forecast looked bad to she caught a cold.",
+          "cue_ja": "理由を「風邪をひいたから」に変えて言ってください。",
+          "answer": "She canceled the picnic because she caught a cold.",
+          "answer_ja": "風邪をひいたので、彼女はピクニックを中止しました。"
+        },
+        {
+          "cue": "Use since at the beginning of the sentence.",
+          "cue_ja": "文頭を since で始めて言ってください。",
+          "answer": "Since she caught a cold, she canceled the picnic.",
+          "answer_ja": "風邪をひいたので、彼女はピクニックを中止しました。"
+        },
+        {
+          "cue": "Say we stayed home because the subway stopped.",
+          "cue_ja": "「地下鉄が止まったので家にいた」と言ってください。",
+          "answer": "We stayed home because the subway stopped.",
+          "answer_ja": "地下鉄が止まったので、私たちは家にいました。"
+        }
+      ]
+    },
+    {
+      "id": "U21_P2",
+      "unit_number": 21,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Concession Conjunctions (although / even though)",
+      "grammar_focus": "although / even though + S + V, 主節",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "Although he was tired, he finished the report.",
+      "model_ja": "彼は疲れていたが、報告書を仕上げました。",
+      "items": [
+        {
+          "cue": "Change although to even though.",
+          "cue_ja": "although を even though に変えて言ってください。",
+          "answer": "Even though he was tired, he finished the report.",
+          "answer_ja": "彼は疲れていたのに、報告書を仕上げました。"
+        },
+        {
+          "cue": "Put the even though clause at the end.",
+          "cue_ja": "even though 節を後半に移して言ってください。",
+          "answer": "He finished the report even though he was tired.",
+          "answer_ja": "疲れていたにもかかわらず、彼は報告書を仕上げました。"
+        },
+        {
+          "cue": "Say it was cold, yet we enjoyed the walk.",
+          "cue_ja": "although を使って「寒かったけれど散歩を楽しんだ」と言ってください。",
+          "answer": "Although it was cold, we enjoyed the walk.",
+          "answer_ja": "寒かったけれど、私たちは散歩を楽しみました。"
+        }
+      ]
+    },
+    {
+      "id": "U22_P1",
+      "unit_number": 22,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Noun Clauses with think / believe that",
+      "grammar_focus": "S + think / believe (that) + S' + V'",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "I think that this plan will work well.",
+      "model_ja": "この計画はうまくいくと思います。",
+      "items": [
+        {
+          "cue": "Change think to believe.",
+          "cue_ja": "think を believe に変えて言ってください。",
+          "answer": "I believe that this plan will work well.",
+          "answer_ja": "この計画はうまくいくと信じています。"
+        },
+        {
+          "cue": "Make the belief negative naturally.",
+          "cue_ja": "英語らしく前節を否定にして言ってください。",
+          "answer": "I don't think that this plan will work well.",
+          "answer_ja": "この計画がうまくいくとは思いません。"
+        },
+        {
+          "cue": "Say she hopes they arrive before noon.",
+          "cue_ja": "「彼らは正午前に着くといいと彼女は思っている」と言ってください。",
+          "answer": "She hopes that they will arrive before noon.",
+          "answer_ja": "彼女は彼らが正午前に着くことを願っています。"
+        }
+      ]
+    },
+    {
+      "id": "U22_P2",
+      "unit_number": 22,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Adjective + that Clause (be sure / glad)",
+      "grammar_focus": "S + be + sure / glad / afraid (that) + S' + V'",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "I am glad that you found your keys.",
+      "model_ja": "鍵が見つかってよかったです。",
+      "items": [
+        {
+          "cue": "Change glad to sure and change the clause to he remembers.",
+          "cue_ja": "glad を sure に、内容を「彼は覚えている」に変えてください。",
+          "answer": "I am sure that he remembers.",
+          "answer_ja": "彼は覚えていると確信しています。"
+        },
+        {
+          "cue": "Say she is afraid that the shop is already closed.",
+          "cue_ja": "「店はもう閉まっているのではないかと彼女は心配している」と言ってください。",
+          "answer": "She is afraid that the shop is already closed.",
+          "answer_ja": "彼女は店がもう閉まっているのではないかと懸念しています。"
+        },
+        {
+          "cue": "Say we are surprised that the flight arrived early.",
+          "cue_ja": "「便が早く着いて私たちは驚いた」と言ってください。",
+          "answer": "We are surprised that the flight arrived early.",
+          "answer_ja": "便が早く到着したので私たちは驚きました。"
+        }
+      ]
+    },
+    {
+      "id": "U23_P1",
+      "unit_number": 23,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Indirect Questions (where / when)",
+      "grammar_focus": "Do you know + Wh + S + V?（間接疑問は平叙語順）",
+      "tags": ["WH_MOVEMENT", "AUX_INVERSION"],
+      "model": "Do you know where the museum is?",
+      "model_ja": "博物館がどこにあるか知っていますか？",
+      "items": [
+        {
+          "cue": "Change the museum to the nearest pharmacy.",
+          "cue_ja": "博物館を「一番近い薬局」に変えて言ってください。",
+          "answer": "Do you know where the nearest pharmacy is?",
+          "answer_ja": "一番近い薬局がどこにあるか知っていますか？"
+        },
+        {
+          "cue": "Ask when the last train leaves.",
+          "cue_ja": "「終電がいつ出るか知っていますか？」と言ってください。",
+          "answer": "Do you know when the last train leaves?",
+          "answer_ja": "終電がいつ出発するか知っていますか？"
+        },
+        {
+          "cue": "Start with Could you tell me for the same question.",
+          "cue_ja": "Could you tell me で始めて同じ質問をしてください。",
+          "answer": "Could you tell me when the last train leaves?",
+          "answer_ja": "終電がいつ出るか教えていただけますか？"
+        }
+      ]
+    },
+    {
+      "id": "U23_P2",
+      "unit_number": 23,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Indirect Questions (what / how)",
+      "grammar_focus": "I don't know + what / how + S + V",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "I don't know what he wants.",
+      "model_ja": "彼が何を望んでいるか分かりません。",
+      "items": [
+        {
+          "cue": "Change he wants to she decided.",
+          "cue_ja": "he wants を she decided に変えて言ってください。",
+          "answer": "I don't know what she decided.",
+          "answer_ja": "彼女が何を決めたか分かりません。"
+        },
+        {
+          "cue": "Ask how this machine works with Can you show me.",
+          "cue_ja": "Can you show me を使って「この機械の仕組み」を尋ねてください。",
+          "answer": "Can you show me how this machine works?",
+          "answer_ja": "この機械がどう動くか見せてくれますか？"
+        },
+        {
+          "cue": "Say I forgot how much the ticket cost.",
+          "cue_ja": "「チケットがいくらだったか忘れました」と言ってください。",
+          "answer": "I forgot how much the ticket cost.",
+          "answer_ja": "チケットがいくらだったか忘れました。"
+        }
+      ]
+    },
+    {
+      "id": "U24_P1",
+      "unit_number": 24,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Yes/No Embedded Clauses (wonder if)",
+      "grammar_focus": "I wonder if / whether + S + V",
+      "tags": ["CLAUSE_VALENCY", "AUX_INVERSION"],
+      "model": "I wonder if the cafe is open today.",
+      "model_ja": "そのカフェは今日開いているかなあ。",
+      "items": [
+        {
+          "cue": "Change the cafe to the library.",
+          "cue_ja": "the cafe を the library に変えて言ってください。",
+          "answer": "I wonder if the library is open today.",
+          "answer_ja": "図書館は今日開いているかなあ。"
+        },
+        {
+          "cue": "Replace if with whether and add or not.",
+          "cue_ja": "whether ... or not を使って言ってください。",
+          "answer": "I wonder whether the library is open today or not.",
+          "answer_ja": "図書館が今日開いているかどうか気になります。"
+        },
+        {
+          "cue": "Ask politely if he can join the call.",
+          "cue_ja": "「彼が通話に参加できるか知っていますか？」と言ってください。",
+          "answer": "Do you know if he can join the call?",
+          "answer_ja": "彼が通話に参加できるか知っていますか？"
+        }
+      ]
+    },
+    {
+      "id": "U24_P2",
+      "unit_number": 24,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Embedded whether Clauses (check / decide)",
+      "grammar_focus": "V + whether + S + V / whether to V",
+      "tags": ["CLAUSE_VALENCY", "INF_NOMINAL"],
+      "model": "Please check whether we need a reservation.",
+      "model_ja": "予約が必要かどうか確認してください。",
+      "items": [
+        {
+          "cue": "Change we need a reservation to the seats are available.",
+          "cue_ja": "内容を「席が空いているかどうか」に変えて言ってください。",
+          "answer": "Please check whether the seats are available.",
+          "answer_ja": "席が空いているかどうか確認してください。"
+        },
+        {
+          "cue": "Say we haven't decided whether to drive or take the train.",
+          "cue_ja": "「車で行くか電車で行くかまだ決めていない」と言ってください。",
+          "answer": "We haven't decided whether to drive or take the train.",
+          "answer_ja": "車で行くか電車で行くかまだ決めていません。"
+        },
+        {
+          "cue": "Say it depends on whether the weather stays calm.",
+          "cue_ja": "「天気が穏やかなままかどうか次第だ」と言ってください。",
+          "answer": "It depends on whether the weather stays calm.",
+          "answer_ja": "それは天気が穏やかなままかどうか次第です。"
+        }
+      ]
+    },
+    {
+      "id": "U25_P1",
+      "unit_number": 25,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Equatives (as ... as / not as ... as)",
+      "grammar_focus": "as + 原級 + as / not as + 原級 + as",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "This laptop is as light as my tablet.",
+      "model_ja": "このノートPCは私のタブレットと同じくらい軽いです。",
+      "items": [
+        {
+          "cue": "Make it negative with not as light as.",
+          "cue_ja": "否定形（それほど軽くない）に変えて言ってください。",
+          "answer": "This laptop is not as light as my tablet.",
+          "answer_ja": "このノートPCは私のタブレットほど軽くありません。"
+        },
+        {
+          "cue": "Compare speed using fast and my old phone.",
+          "cue_ja": "fast と my old phone で「同じくらい速い」と言ってください。",
+          "answer": "This laptop is as fast as my old phone.",
+          "answer_ja": "このノートPCは私の古いスマホと同じくらい速いです。"
+        },
+        {
+          "cue": "Use the adverb clearly with speak.",
+          "cue_ja": "「彼は姉と同じくらいはっきり話す」と言ってください。",
+          "answer": "He speaks as clearly as his sister.",
+          "answer_ja": "彼は姉と同じくらいはっきりと話します。"
+        }
+      ]
+    },
+    {
+      "id": "U25_P2",
+      "unit_number": 25,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Comparatives (-er than / more ... than)",
+      "grammar_focus": "比較級 + than ...",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "The express train is faster than the local bus.",
+      "model_ja": "急行列車は路線バスより速いです。",
+      "items": [
+        {
+          "cue": "Compare comfort using more comfortable.",
+          "cue_ja": "more comfortable を使って言ってください。",
+          "answer": "The express train is more comfortable than the local bus.",
+          "answer_ja": "急行列車は路線バスより快適です。"
+        },
+        {
+          "cue": "Say this route is shorter than the highway.",
+          "cue_ja": "「この道は高速道路より短い」と言ってください。",
+          "answer": "This route is shorter than the highway.",
+          "answer_ja": "このルートは高速道路より短いです。"
+        },
+        {
+          "cue": "Say today's meeting lasted longer than yesterday's.",
+          "cue_ja": "「今日の会議は昨日のより長く続いた」と言ってください。",
+          "answer": "Today's meeting lasted longer than yesterday's.",
+          "answer_ja": "今日の会議は昨日の会議より長く続きました。"
+        }
+      ]
+    },
+    {
+      "id": "U26_P1",
+      "unit_number": 26,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Superlatives (the -est / the most ...)",
+      "grammar_focus": "the + 最上級 + in / of ...",
+      "tags": ["CLAUSE_VALENCY", "PERFECT_RESULT_EXP"],
+      "model": "This is the quietest cafe in the neighborhood.",
+      "model_ja": "これは近所で一番静かなカフェです。",
+      "items": [
+        {
+          "cue": "Change quietest to most popular.",
+          "cue_ja": "most popular に変えて言ってください。",
+          "answer": "This is the most popular cafe in the neighborhood.",
+          "answer_ja": "これは近所で一番人気のあるカフェです。"
+        },
+        {
+          "cue": "Use the best movie I have ever seen.",
+          "cue_ja": "現在完了と組み合わせて「今まで見た中で最高の映画だ」と言ってください。",
+          "answer": "That is the best movie I have ever seen.",
+          "answer_ja": "それは今まで見た中で最高の映画です。"
+        },
+        {
+          "cue": "Say October is the busiest month of the year.",
+          "cue_ja": "「10月は1年で最も忙しい月だ」と言ってください。",
+          "answer": "October is the busiest month of the year.",
+          "answer_ja": "10月は1年の中で最も忙しい月です。"
+        }
+      ]
+    },
+    {
+      "id": "U26_P2",
+      "unit_number": 26,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Intensified & Double Comparatives",
+      "grammar_focus": "much / far + 比較級 / The 比較級 ..., the 比較級 ...",
+      "tags": ["CLAUSE_VALENCY", "LINKING_REDUCTION"],
+      "model": "The new app feels much smoother than before.",
+      "model_ja": "新しいアプリは以前よりずっと滑らかに感じます。",
+      "items": [
+        {
+          "cue": "Change much smoother to far easier to use.",
+          "cue_ja": "far easier to use に変えて言ってください。",
+          "answer": "The new app is far easier to use than before.",
+          "answer_ja": "新しいアプリは以前よりはるかに使いやすいです。"
+        },
+        {
+          "cue": "Say the sooner we start, the sooner we finish.",
+          "cue_ja": "the 比較級 ... the 比較級 で「早く始めれば始めるほど早く終わる」と言ってください。",
+          "answer": "The sooner we start, the sooner we finish.",
+          "answer_ja": "早く始めれば始めるほど、早く終わります。"
+        },
+        {
+          "cue": "Say the more you practice, the faster you respond.",
+          "cue_ja": "「練習すればするほど反応が速くなる」と言ってください。",
+          "answer": "The more you practice, the faster you respond.",
+          "answer_ja": "練習すればするほど、速く反応できるようになります。"
+        }
+      ]
+    },
+    {
+      "id": "U27_P1",
+      "unit_number": 27,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Past Perfect (earlier past event)",
+      "grammar_focus": "S + had + V-en before / when + S + V(過去)",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "The film had already started when we arrived.",
+      "model_ja": "私たちが着いたとき、映画はもう始まっていました。",
+      "items": [
+        {
+          "cue": "Change the film to the workshop.",
+          "cue_ja": "the film を the workshop に変えて言ってください。",
+          "answer": "The workshop had already started when we arrived.",
+          "answer_ja": "私たちが着いたとき、ワークショップはすでに始まっていました。"
+        },
+        {
+          "cue": "Say she realized she had left her badge at home.",
+          "cue_ja": "「彼女は入館証を家に置いてきたと気づいた」と言ってください。",
+          "answer": "She realized she had left her badge at home.",
+          "answer_ja": "彼女は社員証を家に忘れてきたことに気づきました。"
+        },
+        {
+          "cue": "Say the train had left by the time I reached the platform.",
+          "cue_ja": "by the time を使って「ホームに着いたころ電車は出ていた」と言ってください。",
+          "answer": "The train had left by the time I reached the platform.",
+          "answer_ja": "ホームに着いたころには、電車は出発していました。"
+        }
+      ]
+    },
+    {
+      "id": "U27_P2",
+      "unit_number": 27,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Past Perfect Duration & Experience",
+      "grammar_focus": "S + had + V-en + for / never ... before",
+      "tags": ["PERFECT_CONT", "PERFECT_RESULT_EXP"],
+      "model": "He had lived in Osaka for five years before he moved to Kyoto.",
+      "model_ja": "京都に引っ越す前、彼は大阪に5年間住んでいました。",
+      "items": [
+        {
+          "cue": "Change five years to eight years.",
+          "cue_ja": "five years を eight years に変えて言ってください。",
+          "answer": "He had lived in Osaka for eight years before he moved to Kyoto.",
+          "answer_ja": "京都に引っ越す前、彼は大阪に8年間住んでいました。"
+        },
+        {
+          "cue": "Use had never seen before with the northern lights.",
+          "cue_ja": "「それまでオーロラを一度も見たことがなかった」と言ってください。",
+          "answer": "I had never seen the northern lights before that trip.",
+          "answer_ja": "その旅行までオーロラを見たことが一度もありませんでした。"
+        },
+        {
+          "cue": "Use had been waiting for thirty minutes.",
+          "cue_ja": "過去完了進行形で「バスが来るまで30分待っていた」と言ってください。",
+          "answer": "We had been waiting for thirty minutes when the bus arrived.",
+          "answer_ja": "バスが到着したとき、私たちは30分間ずっと待っていました。"
+        }
+      ]
+    },
+    {
+      "id": "U28_P1",
+      "unit_number": 28,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Future Perfect (will have V-en)",
+      "grammar_focus": "by + 未来時点, S + will have + V-en",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "I will have finished the draft by Friday.",
+      "model_ja": "金曜日までには下書きを仕上げ終えているでしょう。",
+      "items": [
+        {
+          "cue": "Change Friday to five o'clock.",
+          "cue_ja": "Friday を five o'clock に変えて言ってください。",
+          "answer": "I will have finished the draft by five o'clock.",
+          "answer_ja": "5時までには下書きを終えているでしょう。"
+        },
+        {
+          "cue": "Ask a question with will they have arrived.",
+          "cue_ja": "「正午までに彼らは到着しているでしょうか？」と尋ねてください。",
+          "answer": "Will they have arrived by noon?",
+          "answer_ja": "正午までに彼らは到着しているでしょうか？"
+        },
+        {
+          "cue": "Say next month she will have worked here for ten years.",
+          "cue_ja": "「来月で彼女はここで10年働いたことになる」と言ってください。",
+          "answer": "Next month she will have worked here for ten years.",
+          "answer_ja": "来月で彼女はここで10年間働いたことになります。"
+        }
+      ]
+    },
+    {
+      "id": "U28_P2",
+      "unit_number": 28,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Future Progressive (will be V-ing)",
+      "grammar_focus": "S + will be + V-ing + at 未来時点",
+      "tags": ["PROGRESSIVE", "PRESENT_PAST"],
+      "model": "This time tomorrow, I will be flying to Sapporo.",
+      "model_ja": "明日の今ごろは、札幌へ向かって飛んでいるでしょう。",
+      "items": [
+        {
+          "cue": "Change flying to Sapporo to driving along the coast.",
+          "cue_ja": "driving along the coast に変えて言ってください。",
+          "answer": "This time tomorrow, I will be driving along the coast.",
+          "answer_ja": "明日の今ごろは、海岸沿いを運転しているでしょう。"
+        },
+        {
+          "cue": "Ask politely if you will be using the printer.",
+          "cue_ja": "未来進行形で「今午後プリンターをお使いになりますか？」と尋ねてください。",
+          "answer": "Will you be using the printer this afternoon?",
+          "answer_ja": "今日の午後、プリンターをお使いになりますか？"
+        },
+        {
+          "cue": "Say we will be waiting near the north exit at six.",
+          "cue_ja": "「6時に北口付近で待っています」と言ってください。",
+          "answer": "We will be waiting near the north exit at six.",
+          "answer_ja": "6時に北口の近くで待っています。"
+        }
+      ]
+    },
+    {
+      "id": "U29_P1",
+      "unit_number": 29,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Indirect Speech: Statements (backshift)",
+      "grammar_focus": "said (that) + S + 過去形 / told me that ...",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "Ken said that he needed more time.",
+      "model_ja": "ケンはもっと時間が必要だと言いました。",
+      "items": [
+        {
+          "cue": "Report: 'I am busy today.' using Maya said.",
+          "cue_ja": "Maya said に続けて時制を過去に合わせて伝えてください。",
+          "answer": "Maya said that she was busy that day.",
+          "answer_ja": "マヤはその日は忙しいと言いました。"
+        },
+        {
+          "cue": "Report: 'I will send the file.' using told me.",
+          "cue_ja": "told me を使って「ファイルを送ると私に言った」と言ってください。",
+          "answer": "He told me that he would send the file.",
+          "answer_ja": "彼は私にそのファイルを送ると言いました。"
+        },
+        {
+          "cue": "Report: 'I have finished the booking.' using she said.",
+          "cue_ja": "現在完了を過去完了へ戻して報告してください。",
+          "answer": "She said that she had finished the booking.",
+          "answer_ja": "彼女は予約を済ませたと言いました。"
+        }
+      ]
+    },
+    {
+      "id": "U29_P2",
+      "unit_number": 29,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Sequence of Tenses (knew / thought)",
+      "grammar_focus": "主節過去 → 従属節過去（普遍の事実は現在）",
+      "tags": ["PRESENT_PAST", "CLAUSE_VALENCY"],
+      "model": "I thought that the meeting started at ten.",
+      "model_ja": "会議は10時に始まると思っていました。",
+      "items": [
+        {
+          "cue": "Change started at ten to was canceled.",
+          "cue_ja": "「会議は中止になったと思っていた」に変えて言ってください。",
+          "answer": "I thought that the meeting was canceled.",
+          "answer_ja": "会議は中止になったと思っていました。"
+        },
+        {
+          "cue": "Say I didn't know that you could speak French.",
+          "cue_ja": "「フランス語が話せるとは知らなかった」と言ってください。",
+          "answer": "I didn't know that you could speak French.",
+          "answer_ja": "あなたがフランス語を話せるとは知りませんでした。"
+        },
+        {
+          "cue": "Say the teacher told us that water boils at one hundred degrees.",
+          "cue_ja": "普遍の事実は現在形のままにして言ってください。",
+          "answer": "The teacher told us that water boils at one hundred degrees.",
+          "answer_ja": "先生は水が100度で沸騰すると私たちに言いました。"
+        }
+      ]
+    },
+    {
+      "id": "U30_P1",
+      "unit_number": 30,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Indirect Speech: Reported Questions",
+      "grammar_focus": "asked me if / Wh + S + V（過去形）",
+      "tags": ["WH_MOVEMENT", "PRESENT_PAST"],
+      "model": "She asked me if I had seen her notebook.",
+      "model_ja": "彼女は私に自分のノートを見たか尋ねました。",
+      "items": [
+        {
+          "cue": "Change if I had seen her notebook to where I lived.",
+          "cue_ja": "「どこに住んでいるか尋ねた」に変えて言ってください。",
+          "answer": "She asked me where I lived.",
+          "answer_ja": "彼女は私にどこに住んでいるか尋ねました。"
+        },
+        {
+          "cue": "Report: 'Are you coming tomorrow?' using he asked me.",
+          "cue_ja": "if と平叙語順で間接疑問にして報告してください。",
+          "answer": "He asked me if I was coming the next day.",
+          "answer_ja": "彼は私に翌日来るかどうか尋ねました。"
+        },
+        {
+          "cue": "Report: 'When does the flight land?' using they asked.",
+          "cue_ja": "時制の一致と平叙語順で言ってください。",
+          "answer": "They asked when the flight landed.",
+          "answer_ja": "彼らは便がいつ着陸するか尋ねました。"
+        }
+      ]
+    },
+    {
+      "id": "U30_P2",
+      "unit_number": 30,
+      "pattern_index": 2,
+      "grammar_tier": 3,
+      "title": "Indirect Speech: Requests & Commands",
+      "grammar_focus": "asked / told + O + (not) to V",
+      "tags": ["INF_NOMINAL", "CLAUSE_VALENCY"],
+      "model": "The guide asked us to stay together.",
+      "model_ja": "ガイドは私たちにまとまって行動するよう頼みました。",
+      "items": [
+        {
+          "cue": "Change stay together to turn off our phones.",
+          "cue_ja": "「携帯の電源を切るよう頼んだ」に変えて言ってください。",
+          "answer": "The guide asked us to turn off our phones.",
+          "answer_ja": "ガイドは私たちに携帯電話の電源を切るよう頼みました。"
+        },
+        {
+          "cue": "Use not to touch the glass with told us.",
+          "cue_ja": "told us と not to を使って「ガラスに触るなと言った」と言ってください。",
+          "answer": "The guide told us not to touch the glass.",
+          "answer_ja": "ガイドは私たちにガラスに触らないように言いました。"
+        },
+        {
+          "cue": "Say she reminded me to bring my passport.",
+          "cue_ja": "remind O to V で「パスポートを持参するよう念押しした」と言ってください。",
+          "answer": "She reminded me to bring my passport.",
+          "answer_ja": "彼女は私にパスポートを持ってくるよう念押ししました。"
+        }
+      ]
+    },
+    {
+      "id": "U31_P1",
+      "unit_number": 31,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Subject Relative Pronoun: who",
+      "grammar_focus": "先行詞(人) + who + V ...",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "I met an engineer who builds solar drones.",
+      "model_ja": "私はソーラードローンを作るエンジニアに会いました。",
+      "items": [
+        {
+          "cue": "Change builds solar drones to speaks four languages.",
+          "cue_ja": "「4か国語を話すエンジニア」に変えて言ってください。",
+          "answer": "I met an engineer who speaks four languages.",
+          "answer_ja": "私は4か国語を話すエンジニアに会いました。"
+        },
+        {
+          "cue": "Modify the subject: the woman who called earlier left a message.",
+          "cue_ja": "主語を who 節で修飾して「先ほど電話してきた女性は伝言を残した」と言ってください。",
+          "answer": "The woman who called earlier left a message.",
+          "answer_ja": "先ほど電話をかけてきた女性は伝言を残しました。"
+        },
+        {
+          "cue": "Say we need someone who can manage the schedule.",
+          "cue_ja": "「スケジュール管理ができる人が必要だ」と言ってください。",
+          "answer": "We need someone who can manage the schedule.",
+          "answer_ja": "スケジュールを管理できる人が必要です。"
+        }
+      ]
+    },
+    {
+      "id": "U31_P2",
+      "unit_number": 31,
+      "pattern_index": 2,
+      "grammar_tier": 4,
+      "title": "Subject Relative Pronoun: which / that",
+      "grammar_focus": "先行詞(モノ) + which / that + V ...",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "I bought a jacket that keeps out the rain.",
+      "model_ja": "私は雨を防ぐジャケットを買いました。",
+      "items": [
+        {
+          "cue": "Change keeps out the rain to folds into a pocket.",
+          "cue_ja": "「ポケットに折りたためるジャケット」に変えて言ってください。",
+          "answer": "I bought a jacket that folds into a pocket.",
+          "answer_ja": "私はポケットに折りたためるジャケットを買いました。"
+        },
+        {
+          "cue": "Put the clause after the subject using which.",
+          "cue_ja": "which を使って「駅へ行くバスは20分おきに出る」と言ってください。",
+          "answer": "The bus which goes to the station runs every twenty minutes.",
+          "answer_ja": "駅へ行くバスは20分おきに運行しています。"
+        },
+        {
+          "cue": "Say this is the tool that saved us hours.",
+          "cue_ja": "「これが私たちの時間を何時間も節約してくれたツールだ」と言ってください。",
+          "answer": "This is the tool that saved us hours.",
+          "answer_ja": "これが何時間もの手間を省いてくれたツールです。"
+        }
+      ]
+    },
+    {
+      "id": "U32_P1",
+      "unit_number": 32,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Object Relative Clauses (with deletion)",
+      "grammar_focus": "N + (that / which) + S + V（目的格の省略）",
+      "tags": ["WH_MOVEMENT", "LINKING_REDUCTION"],
+      "model": "The book you lent me was really helpful.",
+      "model_ja": "あなたが貸してくれた本はとても役に立ちました。",
+      "items": [
+        {
+          "cue": "Change book to video and lent to sent.",
+          "cue_ja": "「あなたが送ってくれた動画」に変えて言ってください。",
+          "answer": "The video you sent me was really helpful.",
+          "answer_ja": "あなたが送ってくれた動画はとても役に立ちました。"
+        },
+        {
+          "cue": "Say I lost the umbrella I bought yesterday.",
+          "cue_ja": "関係代名詞を省略して「昨日買った傘をなくした」と言ってください。",
+          "answer": "I lost the umbrella I bought yesterday.",
+          "answer_ja": "昨日買った傘をなくしてしまいました。"
+        },
+        {
+          "cue": "Say the recipe she shared tasted amazing.",
+          "cue_ja": "「彼女が教えてくれたレシピは驚くほどおいしかった」と言ってください。",
+          "answer": "The recipe she shared tasted amazing.",
+          "answer_ja": "彼女が教えてくれたレシピは抜群においしかったです。"
+        }
+      ]
+    },
+    {
+      "id": "U32_P2",
+      "unit_number": 32,
+      "pattern_index": 2,
+      "grammar_tier": 4,
+      "title": "Relative Clauses with Stranded Prepositions",
+      "grammar_focus": "N + (that) + S + V + Prep",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "That is the hotel we stayed at last summer.",
+      "model_ja": "あれは去年の夏に私たちが泊まったホテルです。",
+      "items": [
+        {
+          "cue": "Change hotel we stayed at to town I grew up in.",
+          "cue_ja": "「私が育った町」に変えて言ってください。",
+          "answer": "That is the town I grew up in.",
+          "answer_ja": "あれは私が育った町です。"
+        },
+        {
+          "cue": "Say this is the project I was talking about.",
+          "cue_ja": "「これが私の話していたプロジェクトです」と言ってください。",
+          "answer": "This is the project I was talking about.",
+          "answer_ja": "これがさっき話していたプロジェクトです。"
+        },
+        {
+          "cue": "Say the friend I traveled with lives in Melbourne.",
+          "cue_ja": "「一緒に旅した友人はメルボルンに住んでいる」と言ってください。",
+          "answer": "The friend I traveled with lives in Melbourne.",
+          "answer_ja": "一緒に旅行した友人はメルボルンに住んでいます。"
+        }
+      ]
+    },
+    {
+      "id": "U33_P1",
+      "unit_number": 33,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Possessive Relative Pronoun: whose",
+      "grammar_focus": "N + whose + 名詞 + V ...",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "I know a chef whose restaurant won an award.",
+      "model_ja": "私はレストランが賞を取ったシェフを知っています。",
+      "items": [
+        {
+          "cue": "Change chef whose restaurant won an award to designer whose bag went viral.",
+          "cue_ja": "「バッグが話題になったデザイナー」に変えて言ってください。",
+          "answer": "I know a designer whose bag went viral.",
+          "answer_ja": "私はバッグが話題になったデザイナーを知っています。"
+        },
+        {
+          "cue": "Say we stayed in a cabin whose roof was covered with snow.",
+          "cue_ja": "「屋根が雪で覆われた山小屋に泊まった」と言ってください。",
+          "answer": "We stayed in a cabin whose roof was covered with snow.",
+          "answer_ja": "私たちは屋根が雪で覆われたロッジに泊まりました。"
+        },
+        {
+          "cue": "Say the student whose notes I borrowed passed easily.",
+          "cue_ja": "「ノートを借りた学生は楽に合格した」と言ってください。",
+          "answer": "The student whose notes I borrowed passed easily.",
+          "answer_ja": "私がノートを借りた学生は余裕で合格しました。"
+        }
+      ]
+    },
+    {
+      "id": "U33_P2",
+      "unit_number": 33,
+      "pattern_index": 2,
+      "grammar_tier": 4,
+      "title": "Non-Restrictive Clauses (, who / , which)",
+      "grammar_focus": "先行詞, who / which + V ...（補足情報の継ぎ足し）",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "My brother, who lives in London, visits us every winter.",
+      "model_ja": "私の兄はロンドンに住んでいて、毎年冬に訪ねてきます。",
+      "items": [
+        {
+          "cue": "Change London to Sydney.",
+          "cue_ja": "ロンドンをシドニーに変えて言ってください。",
+          "answer": "My brother, who lives in Sydney, visits us every winter.",
+          "answer_ja": "私の兄はシドニーに住んでいて、毎年冬に訪ねてきます。"
+        },
+        {
+          "cue": "Add a sentence comment using comma which.",
+          "cue_ja": "前の文全体を受けて「それはみんなを喜ばせた」を付けてください。",
+          "answer": "The team finished early, which made everyone happy.",
+          "answer_ja": "チームは早く終わり、それで全員が喜びました。"
+        },
+        {
+          "cue": "Say he missed the alarm, which made him late.",
+          "cue_ja": "「彼は目覚ましを逃し、そのため遅刻した」と言ってください。",
+          "answer": "He missed the alarm, which made him late.",
+          "answer_ja": "彼は目覚ましに気づかず、そのせいで遅刻しました。"
+        }
+      ]
+    },
+    {
+      "id": "U34_P1",
+      "unit_number": 34,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Relative Adverbs (where / when)",
+      "grammar_focus": "場所 + where + S + V / 時 + when + S + V",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "This is the park where we used to play.",
+      "model_ja": "ここは私たちがよく遊んだ公園です。",
+      "items": [
+        {
+          "cue": "Change park where we used to play to bakery where I buy bread.",
+          "cue_ja": "「いつもパンを買うパン屋さん」に変えて言ってください。",
+          "answer": "This is the bakery where I buy bread.",
+          "answer_ja": "ここがいつもパンを買うパン屋です。"
+        },
+        {
+          "cue": "Use when with the day we first met.",
+          "cue_ja": "when を使って「私たちが初めて会った日を覚えている」と言ってください。",
+          "answer": "I still remember the day when we first met.",
+          "answer_ja": "私たちが初めて会った日のことを今でも覚えています。"
+        },
+        {
+          "cue": "Say summer is the season when the island gets crowded.",
+          "cue_ja": "「夏はこの島が混み合う季節だ」と言ってください。",
+          "answer": "Summer is the season when the island gets crowded.",
+          "answer_ja": "夏は島が混雑する季節です。"
+        }
+      ]
+    },
+    {
+      "id": "U34_P2",
+      "unit_number": 34,
+      "pattern_index": 2,
+      "grammar_tier": 4,
+      "title": "Relative Adverbs (why / the way)",
+      "grammar_focus": "the reason why + S + V / the way (that) + S + V",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "That is the reason why I changed my route.",
+      "model_ja": "それが私がルートを変えた理由です。",
+      "items": [
+        {
+          "cue": "Change changed my route to left early.",
+          "cue_ja": "「早く出発した理由」に変えて言ってください。",
+          "answer": "That is the reason why I left early.",
+          "answer_ja": "それが私が早めに出発した理由です。"
+        },
+        {
+          "cue": "Use the way without how.",
+          "cue_ja": "how を使わず the way で「彼女の話し方が好きだ」と言ってください。",
+          "answer": "I like the way she explains complex ideas.",
+          "answer_ja": "彼女の複雑な考えを説明するやり方が好きです。"
+        },
+        {
+          "cue": "Say nobody knew the reason why the system paused.",
+          "cue_ja": "「システムが一時停止した理由を誰も知らなかった」と言ってください。",
+          "answer": "Nobody knew the reason why the system paused.",
+          "answer_ja": "システムが止まった理由を誰も知りませんでした。"
+        }
+      ]
+    },
+    {
+      "id": "U35_P1",
+      "unit_number": 35,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Second Conditional (were / had)",
+      "grammar_focus": "If S + 過去形 ..., S + would / could + V",
+      "tags": ["PRESENT_PAST", "AUX_INVERSION"],
+      "model": "If I had more time, I would learn the piano.",
+      "model_ja": "もしもっと時間があれば、ピアノを習うのに。",
+      "items": [
+        {
+          "cue": "Change learn the piano to travel across Europe.",
+          "cue_ja": "「ヨーロッパを旅するのに」に変えて言ってください。",
+          "answer": "If I had more time, I would travel across Europe.",
+          "answer_ja": "もしもっと時間があれば、ヨーロッパ中を旅するのに。"
+        },
+        {
+          "cue": "Use If I were you to give advice.",
+          "cue_ja": "If I were you で「私ならそのオファーを受ける」と言ってください。",
+          "answer": "If I were you, I would take that offer.",
+          "answer_ja": "もし私があなたなら、その申し出を受けます。"
+        },
+        {
+          "cue": "Put the main clause first using could.",
+          "cue_ja": "主節を先にし could で「翼があれば空を飛べるのに」と言ってください。",
+          "answer": "I could fly to the island if I had wings.",
+          "answer_ja": "翼があればその島まで飛んでいけるのに。"
+        }
+      ]
+    },
+    {
+      "id": "U35_P2",
+      "unit_number": 35,
+      "pattern_index": 2,
+      "grammar_tier": 4,
+      "title": "Second Conditional (questions & without)",
+      "grammar_focus": "What would you do if ...? / Without ..., S + would ...",
+      "tags": ["WH_MOVEMENT", "PRESENT_PAST"],
+      "model": "What would you do if you lost your wallet abroad?",
+      "model_ja": "もし海外で財布をなくしたらどうしますか？",
+      "items": [
+        {
+          "cue": "Change lost your wallet to missed your flight.",
+          "cue_ja": "「飛行機に乗り遅れたら」に変えて言ってください。",
+          "answer": "What would you do if you missed your flight?",
+          "answer_ja": "もし飛行機に乗り遅れたらどうしますか？"
+        },
+        {
+          "cue": "Use Without your help for a counterfactual statement.",
+          "cue_ja": "Without を使って「あなたの助けがなければ終えられないだろう」と言ってください。",
+          "answer": "Without your help, I could not finish this today.",
+          "answer_ja": "あなたの助けがなければ、今日これを終えられないでしょう。"
+        },
+        {
+          "cue": "Say if the office were closer, I would bike every day.",
+          "cue_ja": "「オフィスがもっと近ければ毎日自転車で通うのに」と言ってください。",
+          "answer": "If the office were closer, I would bike every day.",
+          "answer_ja": "オフィスがもっと近ければ、毎日自転車で通うのに。"
+        }
+      ]
+    },
+    {
+      "id": "U36_P1",
+      "unit_number": 36,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Third Conditional (past counterfactual)",
+      "grammar_focus": "If S + had V-en ..., S + would have V-en",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "If we had left earlier, we would have caught the ferry.",
+      "model_ja": "もっと早く出発していれば、フェリーに乗れたのに。",
+      "items": [
+        {
+          "cue": "Change caught the ferry to avoided the traffic.",
+          "cue_ja": "「渋滞を避けられたのに」に変えて言ってください。",
+          "answer": "If we had left earlier, we would have avoided the traffic.",
+          "answer_ja": "もっと早く出発していれば、渋滞を避けられたのに。"
+        },
+        {
+          "cue": "Use could have with had checked the map.",
+          "cue_ja": "「地図を確認していれば迷わず済んだのに」と言ってください。",
+          "answer": "If I had checked the map, I could have found the gate faster.",
+          "answer_ja": "地図を確認していれば、もっと早くゲートを見つけられたのに。"
+        },
+        {
+          "cue": "Say if you had told me, I would have helped you.",
+          "cue_ja": "「言ってくれていれば手伝えたのに」と言ってください。",
+          "answer": "If you had told me, I would have helped you.",
+          "answer_ja": "言ってくれていれば、手伝えたのに。"
+        }
+      ]
+    },
+    {
+      "id": "U36_P2",
+      "unit_number": 36,
+      "pattern_index": 2,
+      "grammar_tier": 4,
+      "title": "wish & as if (unreal present / past)",
+      "grammar_focus": "I wish + 過去形 / had V-en, as if + 仮定法",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "I wish I spoke Spanish fluently.",
+      "model_ja": "スペイン語が流暢に話せたらいいのに。",
+      "items": [
+        {
+          "cue": "Change spoke Spanish to lived closer to the sea.",
+          "cue_ja": "「もっと海の近くに住んでいたらいいのに」に変えて言ってください。",
+          "answer": "I wish I lived closer to the sea.",
+          "answer_ja": "もっと海の近くに住んでいたらいいのに。"
+        },
+        {
+          "cue": "Use I wish I had for a past regret.",
+          "cue_ja": "過去の後悔として「もっと注意して聞いておけばよかった」と言ってください。",
+          "answer": "I wish I had listened more carefully.",
+          "answer_ja": "もっと注意深く聞いておけばよかったです。"
+        },
+        {
+          "cue": "Use as if with knew everything.",
+          "cue_ja": "as if を使って「彼はすべてを知っているかのように話す」と言ってください。",
+          "answer": "He talks as if he knew everything.",
+          "answer_ja": "彼はまるで何でも知っているかのように話します。"
+        }
+      ]
+    }
+  ]
+}

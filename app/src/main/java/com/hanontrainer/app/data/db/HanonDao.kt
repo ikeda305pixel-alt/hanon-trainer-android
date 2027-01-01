@@ -86,4 +86,23 @@ interface HanonDao {
 
     @Query("DELETE FROM transcript_segments")
     suspend fun clearAllTranscripts()
+
+    // Unit mastery & SRS review schedule
+    @Query("SELECT * FROM unit_mastery ORDER BY grammarTier ASC, unitId ASC")
+    fun observeAllUnitMastery(): Flow<List<UnitMasteryEntity>>
+
+    @Query("SELECT * FROM unit_mastery ORDER BY grammarTier ASC, unitId ASC")
+    suspend fun getAllUnitMastery(): List<UnitMasteryEntity>
+
+    @Query("SELECT * FROM unit_mastery WHERE unitId = :unitId LIMIT 1")
+    suspend fun getUnitMastery(unitId: Int): UnitMasteryEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertUnitMastery(item: UnitMasteryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertUnitMasteries(items: List<UnitMasteryEntity>)
+
+    @Query("DELETE FROM unit_mastery")
+    suspend fun clearUnitMastery()
 }

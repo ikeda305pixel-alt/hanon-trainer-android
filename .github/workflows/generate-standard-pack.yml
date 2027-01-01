@@ -1,0 +1,74 @@
+name: Generate Standard Core Drill Pack
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/standard_pack/**"
+      - ".github/workflows/generate-standard-pack.yml"
+  workflow_dispatch:
+
+jobs:
+  generate:
+    name: Generate 4-Speaker Standard Core Audio Pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ffmpeg and edge-tts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir edge-tts
+
+      - name: Validate original and standard drill JSON
+        run: |
+          python3 -m unittest discover -s tools/accent_pack -p "test_*.py" -v
+          python3 -m unittest discover -s tools/standard_pack -p "test_*.py" -v
+
+      - name: Generate hanon-standard-pack-v1.zip
+        run: |
+          mkdir -p dist
+          python3 tools/accent_pack/generate_accent_pack.py --data tools/standard_pack/standard_drills.json --output dist/hanon-standard-pack-v1.zip --concurrency 4
+          ls -lh dist/hanon-standard-pack-v1.zip
+
+      - name: Upload Pack Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanon-standard-pack-v1
+          path: dist/hanon-standard-pack-v1.zip
+          retention-days: 30
+
+      - name: Publish standard-pack-v1 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: standard-pack-v1
+          name: Standard Core UK/AU 4-Speaker Practice Pack v1
+          body: |
+            ## 標準コア範囲 UK / AU 4話者オリジナル類題パック v1 (`standard-pack-v1`)
+
+            - **著作権クリーン**: 書籍例文を一切含まない、Unit 20〜36（Processability Theory Tier 3〜4）各2パターン（計34ドリル）の完全オリジナル類題スクリプト
+            - **対象文法**:
+              - Tier 3（Unit 20〜30）: 接続詞 / 名詞節 / 間接疑問 / 比較 / 過去完了 / 未来完了・進行 / 時制の一致・間接話法
+              - Tier 4（Unit 31〜36）: 関係代名詞（主格・目的格・所有格・非制限） / 関係副詞 / 仮定法過去・過去完了・wish
+            - **4話者構成（APIキー不要）**:
+              - UK 女性: `en-GB-SoniaNeural`
+              - UK 男性: `en-GB-RyanNeural`
+              - AU 女性: `en-AU-NatashaNeural`
+              - AU 男性: `en-AU-WilliamNeural`
+            - **合計**: 136トラック（`32kbps / 24kHz / mono MP3`）
+            - アプリ内の **「設定 → 標準コアパックを1タップ取得」** から自動でダウンロード＆展開されます。
+          files: dist/hanon-standard-pack-v1.zip
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

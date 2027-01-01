@@ -33,37 +33,74 @@ class AccentPackManager(private val context: Context) {
     companion object {
         const val PACK_DOWNLOAD_URL =
             "https://github.com/ikeda305pixel-alt/hanon-trainer-android/releases/download/accent-pack-v1/hanon-uk-au-pack-v1.zip"
+        const val STANDARD_PACK_DOWNLOAD_URL =
+            "https://github.com/ikeda305pixel-alt/hanon-trainer-android/releases/download/standard-pack-v1/hanon-standard-pack-v1.zip"
         private const val MAX_REDIRECTS = 5
     }
 
     val packDir: File
         get() = File(context.filesDir, "accent_pack")
 
+    val standardPackDir: File
+        get() = File(context.filesDir, "standard_pack")
+
     private val manifestFile: File
         get() = File(packDir, "manifest.json")
 
+    private val standardManifestFile: File
+        get() = File(standardPackDir, "manifest.json")
+
     fun isInstalled(): Boolean = manifestFile.exists()
 
+    fun isStandardPackInstalled(): Boolean = standardManifestFile.exists()
+
     fun resolveAudioFile(track: AccentTrack): File =
-        File(packDir, track.relativeFilePath)
+        File(if (track.isStandardPack) standardPackDir else packDir, track.relativeFilePath)
 
     suspend fun downloadAndInstall(
         url: String = PACK_DOWNLOAD_URL,
         onProgress: (AccentDownloadProgress) -> Unit,
-    ): List<AccentTrack> = withContext(Dispatchers.IO) {
-        val tempZip = File(context.cacheDir, "accent_pack_download.zip")
-        try {
-            onProgress(AccentDownloadProgress(phase = "UK/AU パックに接続中…"))
-            downloadWithRedirects(url, tempZip, onProgress)
+    ): List<AccentTrack> = downloadAndInstallInto(
+        url = url,
+        tempFileName = "accent_pack_download.zip",
+        targetRoot = packDir,
+        label = "UK/AU パック",
+        isStandardPack = false,
+        onProgress = onProgress,
+    )
 
-            val targetRoot = packDir
+    suspend fun downloadAndInstallStandardPack(
+        url: String = STANDARD_PACK_DOWNLOAD_URL,
+        onProgress: (AccentDownloadProgress) -> Unit,
+    ): List<AccentTrack> = downloadAndInstallInto(
+        url = url,
+        tempFileName = "standard_pack_download.zip",
+        targetRoot = standardPackDir,
+        label = "標準コアパック",
+        isStandardPack = true,
+        onProgress = onProgress,
+    )
+
+    private suspend fun downloadAndInstallInto(
+        url: String,
+        tempFileName: String,
+        targetRoot: File,
+        label: String,
+        isStandardPack: Boolean,
+        onProgress: (AccentDownloadProgress) -> Unit,
+    ): List<AccentTrack> = withContext(Dispatchers.IO) {
+        val tempZip = File(context.cacheDir, tempFileName)
+        try {
+            onProgress(AccentDownloadProgress(phase = "${label}に接続中…"))
+            downloadWithRedirects(url, tempZip, label, onProgress)
+
             if (targetRoot.exists()) targetRoot.deleteRecursively()
             targetRoot.mkdirs()
 
-            onProgress(AccentDownloadProgress(phase = "音声パックを展開中…"))
-            extractZipSafely(tempZip, targetRoot, onProgress)
+            onProgress(AccentDownloadProgress(phase = "${label}を展開中…"))
+            extractZipSafely(tempZip, targetRoot, label, onProgress)
 
-            loadInstalledTracks()
+            loadTracksFromDir(targetRoot, isStandardPack = isStandardPack)
         } finally {
             if (tempZip.exists()) tempZip.delete()
         }
@@ -72,6 +109,7 @@ class AccentPackManager(private val context: Context) {
     private fun downloadWithRedirects(
         startUrl: String,
         outFile: File,
+        label: String,
         onProgress: (AccentDownloadProgress) -> Unit,
     ) {
         var currentUrl = startUrl
@@ -81,7 +119,7 @@ class AccentPackManager(private val context: Context) {
                 instanceFollowRedirects = false
                 connectTimeout = 20_000
                 readTimeout = 60_000
-                setRequestProperty("User-Agent", "HanonTrainerAndroid/0.3")
+                setRequestProperty("User-Agent", "HanonTrainerAndroid/0.8")
             }
             try {
                 val code = conn.responseCode
@@ -107,7 +145,7 @@ class AccentPackManager(private val context: Context) {
                             readTotal += n
                             onProgress(
                                 AccentDownloadProgress(
-                                    phase = "UK/AU パックを取得中…",
+                                    phase = "${label}を取得中…",
                                     bytesRead = readTotal,
                                     totalBytes = total,
                                 )
@@ -126,6 +164,7 @@ class AccentPackManager(private val context: Context) {
     private fun extractZipSafely(
         zipFile: File,
         targetRoot: File,
+        label: String,
         onProgress: (AccentDownloadProgress) -> Unit,
     ) {
         val canonicalRoot = targetRoot.canonicalPath + File.separator
@@ -152,7 +191,7 @@ class AccentPackManager(private val context: Context) {
                     if (count % 5 == 0) {
                         onProgress(
                             AccentDownloadProgress(
-                                phase = "音声パックを展開中… ($count ファイル)",
+                                phase = "${label}を展開中… ($count ファイル)",
                                 extractedCount = count,
                             )
                         )
@@ -165,17 +204,30 @@ class AccentPackManager(private val context: Context) {
     }
 
     suspend fun loadInstalledTracks(): List<AccentTrack> = withContext(Dispatchers.IO) {
-        val mf = manifestFile
-        if (!mf.exists()) return@withContext emptyList()
+        loadTracksFromDir(packDir, isStandardPack = false)
+    }
+
+    suspend fun loadInstalledStandardTracks(): List<AccentTrack> = withContext(Dispatchers.IO) {
+        loadTracksFromDir(standardPackDir, isStandardPack = true)
+    }
+
+    suspend fun loadAllInstalledTracks(): List<AccentTrack> = withContext(Dispatchers.IO) {
+        loadTracksFromDir(packDir, isStandardPack = false) +
+            loadTracksFromDir(standardPackDir, isStandardPack = true)
+    }
+
+    private fun loadTracksFromDir(rootDir: File, isStandardPack: Boolean): List<AccentTrack> {
+        val mf = File(rootDir, "manifest.json")
+        if (!mf.exists()) return emptyList()
         val json = JSONObject(mf.readText())
-        val arr = json.optJSONArray("tracks") ?: return@withContext emptyList()
+        val arr = json.optJSONArray("tracks") ?: return emptyList()
         val result = mutableListOf<AccentTrack>()
         for (i in 0 until arr.length()) {
             val obj = arr.getJSONObject(i)
             val speakerId = obj.getString("speakerId")
             val sourceType = AudioSourceType.fromSpeakerId(speakerId) ?: continue
             val relPath = obj.getString("fileName")
-            if (!File(packDir, relPath).exists()) continue
+            if (!File(rootDir, relPath).exists()) continue
             result.add(
                 AccentTrack(
                     id = obj.getString("id"),
@@ -186,15 +238,22 @@ class AccentPackManager(private val context: Context) {
                     grammarFocus = obj.optString("grammarFocus", ""),
                     relativeFilePath = relPath,
                     modelSentence = obj.optString("modelSentence", ""),
+                    isStandardPack = isStandardPack,
                 )
             )
         }
-        result
+        return result
     }
 
     suspend fun deletePack() = withContext(Dispatchers.IO) {
         if (packDir.exists()) {
             packDir.deleteRecursively()
+        }
+    }
+
+    suspend fun deleteStandardPack() = withContext(Dispatchers.IO) {
+        if (standardPackDir.exists()) {
+            standardPackDir.deleteRecursively()
         }
     }
 }

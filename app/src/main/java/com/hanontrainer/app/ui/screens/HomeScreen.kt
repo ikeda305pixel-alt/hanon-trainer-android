@@ -21,7 +21,11 @@ import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -37,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hanontrainer.app.domain.diagnostics.AttentionFocus
+import com.hanontrainer.app.domain.diagnostics.UnitMasteryOverview
 import com.hanontrainer.app.domain.model.HanonCatalog
 import com.hanontrainer.app.domain.model.ResumePoint
 import com.hanontrainer.app.playback.formatMs
@@ -44,6 +49,7 @@ import com.hanontrainer.app.ui.HomeStats
 import com.hanontrainer.app.ui.ImportUiState
 import com.hanontrainer.app.ui.components.AttentionFocusCard
 import com.hanontrainer.app.ui.components.QuickJumpStrip
+import com.hanontrainer.app.ui.theme.AmberAccent
 import com.hanontrainer.app.ui.theme.AmberFair
 import com.hanontrainer.app.ui.theme.EmeraldGood
 import com.hanontrainer.app.ui.theme.RosePoor
@@ -54,6 +60,8 @@ fun HomeScreen(
     stats: HomeStats,
     importState: ImportUiState,
     attentionFocus: AttentionFocus?,
+    focusTargets: List<UnitMasteryOverview>,
+    dueSrsCount: Int,
     currentUnit: Int?,
     weakUnits: Set<Int>,
     onResumeClick: () -> Unit,
@@ -66,10 +74,13 @@ fun HomeScreen(
     onPinLoopClick: () -> Unit,
     onMultiAccentClick: () -> Unit,
     onOpenWeaknessClick: () -> Unit,
+    onStartDiagnosticClick: () -> Unit,
+    onStartWeaknessMixClick: () -> Unit,
+    onStartSrsReviewClick: () -> Unit,
 ) {
     val scroll = rememberScrollState()
     val hasAudio = stats.mappedAudioCount > 0
-    val hasAnyAudio = hasAudio || stats.accentTrackCount > 0
+    val hasAnyAudio = hasAudio || stats.accentTrackCount > 0 || stats.standardTrackCount > 0
 
     Column(
         modifier = Modifier
@@ -79,7 +90,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(
-            text = "『英語のハノン 初級』準拠｜Unit 0〜19（全134ドリル / 253音声）",
+            text = "初級 Unit 0〜19（134ドリル）＋ 標準コア Unit 20〜36（Tier 1〜4）",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -126,7 +137,7 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "US公式: ${stats.mappedAudioCount} / ${HanonCatalog.EXPECTED_OFFICIAL_AUDIO_COUNT} 本　UK/AU類題: ${stats.accentTrackCount} 本",
+                        text = "US公式: ${stats.mappedAudioCount}/${HanonCatalog.EXPECTED_OFFICIAL_AUDIO_COUNT}  UK/AU: ${stats.accentTrackCount}  標準: ${stats.standardTrackCount}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
                     )
@@ -154,6 +165,86 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
+                }
+            }
+        }
+
+        // 初回診断テスト・弱点ミックス・SRS復習（v0.8.0）
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "診断テスト & 下位Tier弱点ミックス",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (dueSrsCount > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = AmberAccent.copy(alpha = 0.22f),
+                        ) {
+                            Text(
+                                text = "SRS復習 $dueSrsCount",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AmberAccent,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = if (focusTargets.isNotEmpty()) {
+                        "現在の集中ターゲット: " + focusTargets.joinToString(" / ") { "T${it.unit.grammarTier}-U${it.unit.unitNumber}" }
+                    } else {
+                        "全Unitが自動化済みです！SRS抜き打ち復習で維持しましょう。"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = onStartDiagnosticClick,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("診断テスト", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = onStartWeaknessMixClick,
+                        enabled = focusTargets.isNotEmpty(),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("弱点ミックス", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
+                if (dueSrsCount > 0) {
+                    Button(
+                        onClick = onStartSrsReviewClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = AmberAccent),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("期限到来のSRS抜き打ち復習（${dueSrsCount} Unit）", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

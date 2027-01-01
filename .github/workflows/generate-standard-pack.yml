@@ -39,7 +39,7 @@ jobs:
       - name: Generate hanon-standard-pack-v1.zip
         run: |
           mkdir -p dist
-          python3 tools/standard_pack/generate_standard_pack.py --data tools/standard_pack/standard_drills.json --output dist/hanon-standard-pack-v1.zip --concurrency 2
+          python3 tools/standard_pack/generate_standard_pack.py --data tools/standard_pack/standard_drills.json --output dist/hanon-standard-pack-v1.zip --concurrency 3
           ls -lh dist/hanon-standard-pack-v1.zip
 
       - name: Upload Pack Artifact

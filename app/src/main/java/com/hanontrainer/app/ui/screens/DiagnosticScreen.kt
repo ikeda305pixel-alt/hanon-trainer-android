@@ -80,6 +80,7 @@ import com.hanontrainer.app.domain.diagnostic.DiagnosticMode
 import com.hanontrainer.app.domain.diagnostic.DiagnosticPrescriptionPlanner
 import com.hanontrainer.app.domain.diagnostic.DiagnosticPrompt
 import com.hanontrainer.app.domain.diagnostic.DiagnosticTaskType
+import com.hanontrainer.app.domain.diagnostic.SlaParameterEstimator
 import com.hanontrainer.app.domain.diagnostic.WeakUnitItem
 import com.hanontrainer.app.domain.diagnostic.WordDiffKind
 import com.hanontrainer.app.domain.diagnostic.WordDiffToken
@@ -88,6 +89,7 @@ import com.hanontrainer.app.domain.model.GrammarTier
 import com.hanontrainer.app.domain.model.MasteryStatus
 import com.hanontrainer.app.ui.DiagnosticPhase
 import com.hanontrainer.app.ui.DiagnosticSessionUiState
+import com.hanontrainer.app.ui.components.SlaRadarChartCard
 import com.hanontrainer.app.ui.theme.AmberAccent
 import com.hanontrainer.app.ui.theme.AmberFair
 import com.hanontrainer.app.ui.theme.EmeraldGood
@@ -1119,6 +1121,9 @@ private fun DiagnosticSummaryView(
     val report = remember(state.results) {
         DiagnosticPrescriptionPlanner.analyze(state.results)
     }
+    val slaEstimate = remember(state.results, report) {
+        SlaParameterEstimator.estimate(state.results, report)
+    }
 
     // 1. セッション完了 & Tier別内訳カード
     Card(
@@ -1191,6 +1196,9 @@ private fun DiagnosticSummaryView(
             }
         }
     }
+
+    // 1.5. SLA 英語 OS 5大パラメーター（五角形レーダーチャート）＆仮想スコア推定
+    SlaRadarChartCard(estimate = slaEstimate)
 
     // 2. 自動弱点分析サマリー（オフラインルールベース）
     Card(

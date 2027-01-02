@@ -14,26 +14,26 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.EventNote
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -71,13 +71,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.hanontrainer.app.domain.diagnostic.DiagnosticItemResult
 import com.hanontrainer.app.domain.diagnostic.DiagnosticMode
+import com.hanontrainer.app.domain.diagnostic.DiagnosticPrescriptionPlanner
 import com.hanontrainer.app.domain.diagnostic.DiagnosticPrompt
 import com.hanontrainer.app.domain.diagnostic.DiagnosticTaskType
+import com.hanontrainer.app.domain.diagnostic.WeakUnitItem
 import com.hanontrainer.app.domain.diagnostic.WordDiffKind
 import com.hanontrainer.app.domain.diagnostic.WordDiffToken
 import com.hanontrainer.app.domain.diagnostics.UnitMasteryOverview
@@ -107,7 +110,8 @@ fun DiagnosticScreen(
     onOverrideResult: (MasteryStatus) -> Unit,
     onManualSubmit: (MasteryStatus) -> Unit,
     onNextPrompt: () -> Unit,
-    onStartWeaknessMix: () -> Unit,
+    onStartWeaknessMix: (List<Int>) -> Unit,
+    onOpenUnitPractice: (Int) -> Unit,
     onGoToSettings: () -> Unit,
     onExit: () -> Unit,
 ) {
@@ -196,6 +200,7 @@ fun DiagnosticScreen(
                 state = state,
                 focusTargets = focusTargets,
                 onStartWeaknessMix = onStartWeaknessMix,
+                onOpenUnitPractice = onOpenUnitPractice,
                 onExit = onExit,
             )
             return@Column
@@ -1102,42 +1107,142 @@ private fun DiffTokenChip(token: WordDiffToken) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DiagnosticSummaryView(
     state: DiagnosticSessionUiState,
     focusTargets: List<UnitMasteryOverview>,
-    onStartWeaknessMix: () -> Unit,
+    onStartWeaknessMix: (List<Int>) -> Unit,
+    onOpenUnitPractice: (Int) -> Unit,
     onExit: () -> Unit,
 ) {
-    val automated = state.results.count { it.status == MasteryStatus.AUTOMATED }
-    val procedural = state.results.count { it.status == MasteryStatus.PROCEDURAL }
-    val unmastered = state.results.count { it.status == MasteryStatus.UNMASTERED }
+    val report = remember(state.results) {
+        DiagnosticPrescriptionPlanner.analyze(state.results)
+    }
 
+    // 1. セッション完了 & Tier別内訳カード
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = EmeraldGood)
-                Text("セッション完了", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = EmeraldGood)
+                    Text("セッション完了", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                ) {
+                    Text(
+                        text = "自動化率 ${report.automationRatePercent}%",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (report.automationRatePercent >= 90) EmeraldGood else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                SummaryCounter("自動化", automated, EmeraldGood)
-                SummaryCounter("遅延", procedural, AmberFair)
-                SummaryCounter("未定着", unmastered, RosePoor)
+                SummaryCounter("自動化", report.automatedCount, EmeraldGood)
+                SummaryCounter("遅延", report.proceduralCount, AmberFair)
+                SummaryCounter("未定着", report.unmasteredCount, RosePoor)
+            }
+            if (report.tierBreakdowns.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    report.tierBreakdowns.forEach { tb ->
+                        val chipColor = when {
+                            tb.unmasteredCount > 0 -> RosePoor
+                            tb.proceduralCount > 0 -> AmberFair
+                            else -> EmeraldGood
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = chipColor.copy(alpha = 0.18f),
+                        ) {
+                            Text(
+                                text = "T${tb.tier}: ${tb.automatedCount}/${tb.totalCount}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = chipColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 
-    if (focusTargets.isNotEmpty()) {
+    // 2. 自動弱点分析サマリー（オフラインルールベース）
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    Icons.Rounded.Psychology,
+                    contentDescription = null,
+                    tint = if (report.isAllAutomated) EmeraldGood else MaterialTheme.colorScheme.secondary,
+                )
+                Text(
+                    text = report.headline,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            report.primaryBottleneckZone?.let { zoneLabel ->
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = RosePoor.copy(alpha = 0.14f),
+                ) {
+                    Text(
+                        text = "最大ボトルネック: $zoneLabel",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = RosePoor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
+            report.summaryLines.forEach { line ->
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+
+    // 3. 全 Tier 要強化 Unit 一覧（隠さない・タップで練習画面へ直接遷移）
+    if (report.weakUnits.isNotEmpty()) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -1147,60 +1252,209 @@ private fun DiagnosticSummaryView(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                    Text(
-                        text = "次の最下位階層 集中ターゲット（${focusTargets.size} Unit）",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                Text(
+                    text = "要強化 Unit 一覧（全${report.weakUnits.size}件・優先順）",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "各行をタップすると、その Unit の練習画面（Player）へ直接移動します。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                report.weakUnits.forEach { item ->
+                    WeakUnitRow(
+                        item = item,
+                        onClick = { onOpenUnitPractice(item.unitNumber) },
                     )
-                }
-                focusTargets.forEach { overview ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "T${overview.unit.grammarTier}・Unit ${overview.unit.unitNumber}: ${overview.unit.title}",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        val dotColor = when (overview.effectiveStatus) {
-                            MasteryStatus.AUTOMATED -> EmeraldGood
-                            MasteryStatus.PROCEDURAL -> AmberFair
-                            MasteryStatus.UNMASTERED -> RosePoor
-                            null -> MaterialTheme.colorScheme.outline
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .background(dotColor, CircleShape),
-                        )
-                    }
                 }
             }
         }
     }
 
-    Button(
-        onClick = onStartWeaknessMix,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        shape = RoundedCornerShape(14.dp),
+    // 4. おすすめ練習プラン（処方箋）
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-        Spacer(Modifier.width(6.dp))
-        Text("弱点ミックス練習（ランダム交互）を開始", fontWeight = FontWeight.Bold)
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.EventNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "おすすめ練習プラン",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            PrescriptionItem(
+                label = "① 最優先フォーカス",
+                body = report.prescription.priorityMenuText,
+                accentColor = RosePoor.takeIf { !report.isAllAutomated } ?: EmeraldGood,
+            )
+            PrescriptionItem(
+                label = "② 毎日の並行メニュー",
+                body = report.prescription.dailyMixMenuText,
+                accentColor = AmberFair.takeIf { !report.isAllAutomated } ?: MaterialTheme.colorScheme.primary,
+            )
+            PrescriptionItem(
+                label = "③ 再テスト目安",
+                body = report.prescription.retestGuidanceText,
+                accentColor = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+
+    if (report.weakUnits.isNotEmpty() || focusTargets.isNotEmpty()) {
+        val ctaLabel = if (report.weakUnits.isNotEmpty()) {
+            "弱点ミックス練習を開始\n（${report.weakUnits.size} Unit・ランダム交互）"
+        } else {
+            "弱点ミックス練習を開始\n（ランダム交互）"
+        }
+        Button(
+            onClick = {
+                onStartWeaknessMix(report.weakUnits.map { it.unitNumber })
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = ctaLabel,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 
     OutlinedButton(
         onClick = onExit,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         shape = RoundedCornerShape(14.dp),
     ) {
-        Text("診断画面を閉じる")
+        Text("診断画面を閉じる", textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun WeakUnitRow(
+    item: WeakUnitItem,
+    onClick: () -> Unit,
+) {
+    val isUnmastered = item.status == MasteryStatus.UNMASTERED
+    val statusColor = if (isUnmastered) RosePoor else AmberFair
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = statusColor.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.30f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                ) {
+                    Text(
+                        text = "T${item.grammarTier}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = statusColor.copy(alpha = 0.20f),
+                ) {
+                    Text(
+                        text = item.status.shortLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "Unit ${item.unitNumber}: ${item.unitTitle}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                val metaText = buildString {
+                    append(item.zoneName)
+                    if (item.avgLatencyMs >= 0L) {
+                        append(" ・ 平均潜時 ${item.avgLatencyMs}ms")
+                    }
+                }
+                Text(
+                    text = metaText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.NavigateNext,
+                contentDescription = "練習を開く",
+                tint = statusColor,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrescriptionItem(
+    label: String,
+    body: String,
+    accentColor: Color,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = accentColor,
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

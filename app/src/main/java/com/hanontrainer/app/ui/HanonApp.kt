@@ -214,7 +214,15 @@ fun HanonApp(viewModel: MainViewModel) {
                     onOverrideResult = { status -> viewModel.overrideDiagnosticResult(status) },
                     onManualSubmit = { status -> viewModel.submitManualDiagnosticResult(status) },
                     onNextPrompt = { viewModel.nextDiagnosticPrompt() },
-                    onStartWeaknessMix = { viewModel.startWeaknessMixPractice() },
+                    onStartWeaknessMix = { weakUnitIds ->
+                        viewModel.startWeaknessMixPractice(weakUnitIds.ifEmpty { null })
+                    },
+                    onOpenUnitPractice = { unitNum ->
+                        viewModel.stopDiagnosticSession()
+                        viewModel.openUnitPractice(unitNum)
+                        showDiagnostic = false
+                        currentTab = AppTab.PLAYER
+                    },
                     onGoToSettings = {
                         viewModel.stopDiagnosticSession()
                         showDiagnostic = false

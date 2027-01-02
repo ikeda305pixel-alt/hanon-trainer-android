@@ -780,10 +780,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun startWeaknessMixPractice() {
+    fun startWeaknessMixPractice(overrideUnitIds: List<Int>? = null) {
         diagnosticTts.stop()
         recordingJob?.cancel()
-        val focusIds = focusTargets.value.map { it.unit.unitNumber }
+        val focusIds = overrideUnitIds?.takeIf { it.isNotEmpty() }
+            ?: focusTargets.value.map { it.unit.unitNumber }
         val dueIds = dueSrsReviews.value.map { it.unitId }
         val scripts = repository.getDiagnosticScripts()
         val interleaved = TierWeaknessPlanner.buildInterleavedQueue(
@@ -1007,6 +1008,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             mode?.takeIf { it != SpeedMode.STANDARD } ?: SpeedMode.NATURAL
         }
         playerController.playDrill(drillId, resolvedMode, 0L)
+    }
+
+    fun openUnitPractice(unitNumber: Int) {
+        if (unitNumber in 0..19) {
+            val hasOfficialAudio = audioMappings.value.keys.any { (drillId, _) ->
+                HanonCatalog.getDrill(drillId)?.unitNumber == unitNumber
+            }
+            if (hasOfficialAudio || unitNumber == 0) {
+                jumpToUnit(unitNumber)
+            } else {
+                startAccentForUnit(unitNumber)
+            }
+        } else {
+            startAccentForUnit(unitNumber)
+        }
     }
 
     fun switchAudioSource(sourceType: AudioSourceType) {

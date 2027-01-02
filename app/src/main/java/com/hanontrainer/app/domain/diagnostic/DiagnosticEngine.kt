@@ -23,7 +23,7 @@ enum class DiagnosticMode(
     val description: String,
 ) {
     QUICK("クイック診断（15問）", "クイック15問", "Tier 1〜4 から代表15問を抽出（約3分）"),
-    FULL("フル診断（全Unit）", "フル全Unit", "対象全Unitから各2問を網羅チェック"),
+    FULL("フル診断（全Unit・約36問）", "フル約36問", "全Unit（Tier 1〜4）から代表1問ずつ網羅チェック（約7分）"),
 }
 
 data class DiagnosticPrompt(
@@ -152,8 +152,8 @@ object DiagnosticEngine {
         }
         return unitScripts.flatMap { script ->
             script.items.mapIndexed { idx, item ->
-                val baseSentence = if (idx == 0) script.model else script.items[idx - 1].answer
-                val baseSentenceJa = if (idx == 0) script.modelJa else script.items[idx - 1].answerJa
+                val baseSentence = item.base.ifBlank { if (idx == 0) script.model else script.items[idx - 1].answer }
+                val baseSentenceJa = item.baseJa.ifBlank { if (idx == 0) script.modelJa else script.items[idx - 1].answerJa }
                 val cmd = resolveCommand(item.cue, taskType)
                 DiagnosticPrompt(
                     id = "${script.id}_I${idx + 1}",
@@ -179,13 +179,13 @@ object DiagnosticEngine {
 
     fun samplePrompts(
         scripts: List<OriginalDrillScript>,
-        promptsPerUnit: Int = 2,
+        promptsPerUnit: Int = 1,
         unitFilter: Set<Int>? = null,
         srsReviewUnits: Set<Int> = emptySet(),
         excludeUnit0: Boolean = false,
         seed: Long? = null,
     ): List<DiagnosticPrompt> {
-        val targetCount = promptsPerUnit.coerceIn(2, 3)
+        val targetCount = promptsPerUnit.coerceIn(1, 3)
         val rng = seed?.let { Random(it) } ?: Random.Default
         val filtered = scripts.filter {
             (unitFilter == null || it.unitNumber in unitFilter) &&

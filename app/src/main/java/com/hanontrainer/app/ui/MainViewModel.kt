@@ -649,7 +649,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val units = HanonCatalog.allCurriculumUnits.filter { !excludeUnit0 || it.unitNumber != 0 }
         return when (mode) {
             DiagnosticMode.QUICK -> 15.coerceAtMost(units.size)
-            DiagnosticMode.FULL -> units.size * 2
+            DiagnosticMode.FULL -> units.size
         }
     }
 
@@ -681,7 +681,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val excludeU0 = cur.excludeUnit0
         diagnosticTts.stop()
         recordingJob?.cancel()
-        val scripts = repository.getAllOriginalScripts()
+        val scripts = repository.getDiagnosticScripts()
         val dueIds = dueSrsReviews.value.map { it.unitId }.toSet()
         val prompts = when (mode) {
             DiagnosticMode.QUICK -> DiagnosticEngine.sampleQuickPrompts(
@@ -692,7 +692,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             DiagnosticMode.FULL -> DiagnosticEngine.samplePrompts(
                 scripts = scripts,
-                promptsPerUnit = 2,
+                promptsPerUnit = 1,
                 srsReviewUnits = dueIds,
                 excludeUnit0 = excludeU0,
             )
@@ -734,10 +734,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startInitialDiagnostic(promptsPerUnit: Int = 2) {
+    fun startInitialDiagnostic(promptsPerUnit: Int = 1) {
         diagnosticTts.stop()
         recordingJob?.cancel()
-        val scripts = repository.getAllOriginalScripts()
+        val scripts = repository.getDiagnosticScripts()
         val dueIds = dueSrsReviews.value.map { it.unitId }.toSet()
         val excludeU0 = _diagnosticState.value.excludeUnit0
         val prompts = DiagnosticEngine.samplePrompts(
@@ -762,7 +762,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         recordingJob?.cancel()
         val dueIds = dueSrsReviews.value.map { it.unitId }.toSet()
         if (dueIds.isEmpty()) return
-        val scripts = repository.getAllOriginalScripts()
+        val scripts = repository.getDiagnosticScripts()
         val prompts = DiagnosticEngine.samplePrompts(
             scripts = scripts,
             promptsPerUnit = 2,
@@ -785,7 +785,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         recordingJob?.cancel()
         val focusIds = focusTargets.value.map { it.unit.unitNumber }
         val dueIds = dueSrsReviews.value.map { it.unitId }
-        val scripts = repository.getAllOriginalScripts()
+        val scripts = repository.getDiagnosticScripts()
         val interleaved = TierWeaknessPlanner.buildInterleavedQueue(
             focusUnitIds = focusIds,
             scripts = scripts,

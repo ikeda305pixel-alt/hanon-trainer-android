@@ -168,6 +168,49 @@ class DiagnosticEngineTest {
         assertEquals("Ken runs every day. Make it negative.", DiagnosticEngine.buildSpokenCueText(i2))
     }
 
+    @Test
+    fun samplePromptsSupportsOnePerUnitAndExplicitBaseOverride() {
+        val script = OriginalDrillScript(
+            id = "DIAG_U14",
+            unitNumber = 14,
+            patternIndex = 1,
+            title = "Infinitive vs Gerund",
+            grammarFocus = "decide to V vs consider V-ing",
+            model = "Hannah enjoys sketching coastal cliffs.",
+            modelJa = "ハンナは海岸の崖をスケッチするのを楽しんでいます。",
+            grammarTier = 2,
+            items = listOf(
+                OriginalCueItem(
+                    cue = "Change enjoys to avoids.",
+                    cueJa = "enjoys を avoids に変えてください。",
+                    answer = "Hannah avoids sketching coastal cliffs.",
+                    answerJa = "ハンナは海岸の崖をスケッチするのを避けています。",
+                    base = "Hannah enjoys sketching coastal cliffs.",
+                    baseJa = "ハンナは海岸の崖をスケッチするのを楽しんでいます。",
+                ),
+                OriginalCueItem(
+                    cue = "Change considered to decided (adjust the verb form).",
+                    cueJa = "considered を decided に変えてください。",
+                    answer = "He decided to postpone the trip.",
+                    answerJa = "彼は旅行を延期することに決めました。",
+                    base = "He considered postponing the trip.",
+                    baseJa = "彼は旅行を延期することを検討しました。",
+                ),
+            ),
+        )
+        val onePerUnit = DiagnosticEngine.samplePrompts(listOf(script), promptsPerUnit = 1, seed = 42L)
+        assertEquals(1, onePerUnit.size)
+
+        val both = DiagnosticEngine.samplePrompts(listOf(script), promptsPerUnit = 2, seed = 42L)
+        val item2 = both.first { it.id == "DIAG_U14_I2" }
+        assertEquals("He considered postponing the trip.", item2.modelSentence)
+        assertEquals("彼は旅行を延期することを検討しました。", item2.modelSentenceJa)
+        assertEquals(
+            "He considered postponing the trip. Change considered to decided (adjust the verb form).",
+            DiagnosticEngine.buildSpokenCueText(item2),
+        )
+    }
+
     private fun fakeScript(id: String, unit: Int, tier: Int): OriginalDrillScript =
         OriginalDrillScript(
             id = id,

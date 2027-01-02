@@ -246,6 +246,9 @@ class HanonRepository(context: Context) {
     fun getStandardOriginalScripts(): List<OriginalDrillScript> =
         originalDrillCatalog.standardScripts()
 
+    fun getDiagnosticScripts(): List<OriginalDrillScript> =
+        originalDrillCatalog.diagnosticScripts()
+
     // === Prefs ===
 
     suspend fun saveRotationSettings(enabled: Boolean, pauseSeconds: Float) {

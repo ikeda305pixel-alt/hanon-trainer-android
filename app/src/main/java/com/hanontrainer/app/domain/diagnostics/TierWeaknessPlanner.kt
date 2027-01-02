@@ -117,8 +117,8 @@ object TierWeaknessPlanner {
             val unitScripts = scripts.filter { it.unitNumber == unitId }
             val unitItems = unitScripts.flatMap { script ->
                 script.items.mapIndexed { idx, item ->
-                    val baseSentence = if (idx == 0) script.model else script.items[idx - 1].answer
-                    val baseSentenceJa = if (idx == 0) script.modelJa else script.items[idx - 1].answerJa
+                    val baseSentence = item.base.ifBlank { if (idx == 0) script.model else script.items[idx - 1].answer }
+                    val baseSentenceJa = item.baseJa.ifBlank { if (idx == 0) script.modelJa else script.items[idx - 1].answerJa }
                     InterleavedPracticeItem(
                         id = "${script.id}_I${idx + 1}",
                         unitNumber = unitId,

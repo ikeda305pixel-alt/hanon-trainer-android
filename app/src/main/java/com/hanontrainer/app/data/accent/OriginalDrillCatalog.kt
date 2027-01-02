@@ -10,6 +10,8 @@ data class OriginalCueItem(
     val cueJa: String = "",
     val answer: String,
     val answerJa: String = "",
+    val base: String = "",
+    val baseJa: String = "",
 )
 
 data class OriginalDrillScript(
@@ -26,9 +28,10 @@ data class OriginalDrillScript(
 )
 
 /**
- * APK同梱 assets/original_drills_rich.json（初級 Unit 0〜19・40本）および
- * assets/standard_drills_rich.json（標準コア Unit 20〜36・34本）を読み込むカタログ。
- * 著作権保護のため、書籍の例文・訳文は一切含まない。
+ * APK同梱 assets/original_drills_rich.json（初級 Unit 0〜19・40本）、
+ * assets/standard_drills_rich.json（標準コア Unit 20〜36・34本）、および
+ * assets/diagnostic_drills.json（診断・弱点ミックス・SRS復習専用の1パーツ変換ドリル・全37 Unit）
+ * を読み込むカタログ。著作権保護のため、書籍の例文・訳文は一切含まない。
  */
 class OriginalDrillCatalog(context: Context) {
 
@@ -43,6 +46,10 @@ class OriginalDrillCatalog(context: Context) {
 
     private val scripts: List<OriginalDrillScript> by lazy {
         beginnerList + standardList
+    }
+
+    private val diagnosticList: List<OriginalDrillScript> by lazy {
+        loadFromAsset(context, "diagnostic_drills.json").ifEmpty { scripts }
     }
 
     private fun loadFromAsset(context: Context, assetName: String): List<OriginalDrillScript> =
@@ -65,6 +72,8 @@ class OriginalDrillCatalog(context: Context) {
                                         cueJa = itemObj.optString("cue_ja", ""),
                                         answer = itemObj.getString("answer"),
                                         answerJa = itemObj.optString("answer_ja", ""),
+                                        base = itemObj.optString("base", ""),
+                                        baseJa = itemObj.optString("base_ja", ""),
                                     )
                                 )
                             }
@@ -116,4 +125,6 @@ class OriginalDrillCatalog(context: Context) {
     fun standardScripts(): List<OriginalDrillScript> = standardList
 
     fun allScripts(): List<OriginalDrillScript> = scripts
+
+    fun diagnosticScripts(): List<OriginalDrillScript> = diagnosticList
 }

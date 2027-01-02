@@ -1,0 +1,1374 @@
+{
+  "version": 1,
+  "drills": [
+    {
+      "id": "DIAG_U00",
+      "unit_number": 0,
+      "pattern_index": 1,
+      "grammar_tier": 1,
+      "title": "Linking & Weak Forms",
+      "grammar_focus": "子音＋母音の連結 / 機能語の弱形",
+      "tags": ["CLAUSE_VALENCY", "LINKING_REDUCTION"],
+      "model": "Pick it up and put it on the table.",
+      "model_ja": "それを拾ってテーブルの上に置いてください。",
+      "items": [
+        {
+          "base": "Pick it up and put it on the table.",
+          "base_ja": "それを拾ってテーブルの上に置いてください。",
+          "cue": "Repeat naturally with linking.",
+          "cue_ja": "音の連結・弱形を意識してそのまま繰り返してください。",
+          "answer": "Pick it up and put it on the table.",
+          "answer_ja": "それを拾ってテーブルの上に置いてください。"
+        },
+        {
+          "base": "Turn it off before you leave the room.",
+          "base_ja": "部屋を出る前にそれを消してください。",
+          "cue": "Repeat naturally with linking.",
+          "cue_ja": "音の連結・弱形を意識してそのまま繰り返してください。",
+          "answer": "Turn it off before you leave the room.",
+          "answer_ja": "部屋を出る前にそれを消してください。"
+        },
+        {
+          "base": "Let us check all of the notes together.",
+          "base_ja": "メモを全部一緒に確認しましょう。",
+          "cue": "Repeat naturally with linking.",
+          "cue_ja": "音の連結・弱形を意識してそのまま繰り返してください。",
+          "answer": "Let us check all of the notes together.",
+          "answer_ja": "メモを全部一緒に確認しましょう。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U01",
+      "unit_number": 1,
+      "pattern_index": 1,
+      "grammar_tier": 1,
+      "title": "SV Present Habitual & Inversion",
+      "grammar_focus": "S + V (+ M) / Aux + S + V?",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "Ken walks to the station every morning.",
+      "model_ja": "ケンは毎朝駅まで歩きます。",
+      "items": [
+        {
+          "base": "Ken walks to the station every morning.",
+          "base_ja": "ケンは毎朝駅まで歩きます。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "Ken doesn't walk to the station every morning.",
+          "answer_ja": "ケンは毎朝駅まで歩きません。"
+        },
+        {
+          "base": "Maya practices the piano after dinner.",
+          "base_ja": "マヤは夕食後にピアノを練習します。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Does Maya practice the piano after dinner?",
+          "answer_ja": "マヤは夕食後にピアノを練習しますか？"
+        },
+        {
+          "base": "They live near the river in Kyoto.",
+          "base_ja": "彼らは京都の川の近くに住んでいます。",
+          "cue": "Change to past tense.",
+          "cue_ja": "過去形にしてください。",
+          "answer": "They lived near the river in Kyoto.",
+          "answer_ja": "彼らは京都の川の近くに住んでいました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U02",
+      "unit_number": 2,
+      "pattern_index": 1,
+      "grammar_tier": 1,
+      "title": "SVC Linking & Sensory Verbs",
+      "grammar_focus": "S + be/become/look + C",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "The hallway was very quiet last night.",
+      "model_ja": "昨夜、廊下はとても静かでした。",
+      "items": [
+        {
+          "base": "The hallway was very quiet last night.",
+          "base_ja": "昨夜、廊下はとても静かでした。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "The hallway wasn't very quiet last night.",
+          "answer_ja": "昨夜、廊下はあまり静かではありませんでした。"
+        },
+        {
+          "base": "Your new plan sounds really practical today.",
+          "base_ja": "あなたの新しい計画は今日とても実用的に聞こえます。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Does your new plan sound really practical today?",
+          "answer_ja": "あなたの新しい計画は今日とても実用的に聞こえますか？"
+        },
+        {
+          "base": "The coffee shop looks crowded every afternoon.",
+          "base_ja": "その喫茶店は毎日午後混んでいるように見えます。",
+          "cue": "Change to past tense.",
+          "cue_ja": "過去形にしてください。",
+          "answer": "The coffee shop looked crowded every afternoon.",
+          "answer_ja": "その喫茶店は毎日午後混んでいるように見えました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U03",
+      "unit_number": 3,
+      "pattern_index": 1,
+      "grammar_tier": 1,
+      "title": "SVO Progressive & Modals",
+      "grammar_focus": "S + be + V-ing + O / Modal + V",
+      "tags": ["CLAUSE_VALENCY", "PROGRESSIVE"],
+      "model": "Leo is checking the final report right now.",
+      "model_ja": "レオは今まさに最終報告書を確認しています。",
+      "items": [
+        {
+          "base": "Leo is checking the final report right now.",
+          "base_ja": "レオは今まさに最終報告書を確認しています。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "Leo isn't checking the final report right now.",
+          "answer_ja": "レオは今、最終報告書を確認していません。"
+        },
+        {
+          "base": "She is preparing the slide deck for tomorrow.",
+          "base_ja": "彼女は明日のためのスライド資料を準備しています。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Is she preparing the slide deck for tomorrow?",
+          "answer_ja": "彼女は明日のためのスライド資料を準備していますか？"
+        },
+        {
+          "base": "You can open the locker with this card.",
+          "base_ja": "このカードでロッカーを開けられます。",
+          "cue": "Change can to should.",
+          "cue_ja": "can を should に変えてください。",
+          "answer": "You should open the locker with this card.",
+          "answer_ja": "このカードでロッカーを開けるべきです。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U04",
+      "unit_number": 4,
+      "pattern_index": 1,
+      "grammar_tier": 1,
+      "title": "SVOO Double Object",
+      "grammar_focus": "S + V + IO + DO",
+      "tags": ["CLAUSE_VALENCY", "LINKING_REDUCTION"],
+      "model": "Tom sent his manager a short update yesterday.",
+      "model_ja": "トムは昨日、上司に短い近況報告を送りました。",
+      "items": [
+        {
+          "base": "Tom sent his manager a short update yesterday.",
+          "base_ja": "トムは昨日、上司に短い近況報告を送りました。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "Tom didn't send his manager a short update yesterday.",
+          "answer_ja": "トムは昨日、上司に短い近況報告を送りませんでした。"
+        },
+        {
+          "base": "She gave the new intern a clear map.",
+          "base_ja": "彼女は新しいインターンに分かりやすい地図を渡しました。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Did she give the new intern a clear map?",
+          "answer_ja": "彼女は新しいインターンに分かりやすい地図を渡しましたか？"
+        },
+        {
+          "base": "I showed my neighbor the spare house key.",
+          "base_ja": "私は隣人に予備の家の鍵を見せました。",
+          "cue": "Change my neighbor to our guest.",
+          "cue_ja": "my neighbor を our guest に変えてください。",
+          "answer": "I showed our guest the spare house key.",
+          "answer_ja": "私はお客様に予備の家の鍵を見せました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U05",
+      "unit_number": 5,
+      "pattern_index": 1,
+      "grammar_tier": 1,
+      "title": "SVOC Keep / Leave / Make",
+      "grammar_focus": "S + V + O + C(Adj)",
+      "tags": ["CLAUSE_VALENCY"],
+      "model": "Please keep the meeting notes brief today.",
+      "model_ja": "今日は会議のメモを簡潔にしておいてください。",
+      "items": [
+        {
+          "base": "Please keep the meeting notes brief today.",
+          "base_ja": "今日は会議のメモを簡潔にしておいてください。",
+          "cue": "Change brief to clear.",
+          "cue_ja": "brief を clear に変えてください。",
+          "answer": "Please keep the meeting notes clear today.",
+          "answer_ja": "今日は会議のメモを明確にしておいてください。"
+        },
+        {
+          "base": "They left the back door open all night.",
+          "base_ja": "彼らは一晩中裏口を開けっ放しにしました。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "They didn't leave the back door open all night.",
+          "answer_ja": "彼らは一晩中裏口を開けっ放しにしませんでした。"
+        },
+        {
+          "base": "The cool breeze made the long hike comfortable.",
+          "base_ja": "涼しい風のおかげで長いハイキングが快適でした。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Did the cool breeze make the long hike comfortable?",
+          "answer_ja": "涼しい風のおかげで長いハイキングは快適でしたか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U06",
+      "unit_number": 6,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Wh-Subject & Object Questions",
+      "grammar_focus": "Who/What(S) + V / Wh(O) + Aux + S + V?",
+      "tags": ["WH_MOVEMENT", "AUX_INVERSION"],
+      "model": "Clara visited Finland with her cousin last summer.",
+      "model_ja": "クララは去年の夏、いとことフィンランドを訪れました。",
+      "items": [
+        {
+          "base": "Clara visited Finland with her cousin last summer.",
+          "base_ja": "クララは去年の夏、いとことフィンランドを訪れました。",
+          "cue": "Ask with With whom.",
+          "cue_ja": "「誰と一緒に」を尋ねる疑問文にしてください。",
+          "answer": "With whom did Clara visit Finland last summer?",
+          "answer_ja": "クララは去年の夏、誰と一緒にフィンランドを訪れましたか？"
+        },
+        {
+          "base": "David coordinated the weekend workshop for our team.",
+          "base_ja": "デイビッドがチームのために週末ワークショップをまとめました。",
+          "cue": "Ask with Who for the subject.",
+          "cue_ja": "主語を Who で尋ねる疑問文にしてください。",
+          "answer": "Who coordinated the weekend workshop for our team?",
+          "answer_ja": "誰がチームのために週末ワークショップをまとめましたか？"
+        },
+        {
+          "base": "Nora ordered the green soup at the café.",
+          "base_ja": "ノラはカフェで緑のスープを注文しました。",
+          "cue": "Ask with What for the object.",
+          "cue_ja": "目的語を What で尋ねる疑問文にしてください。",
+          "answer": "What did Nora order at the café?",
+          "answer_ja": "ノラはカフェで何を注文しましたか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U07",
+      "unit_number": 7,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Wh-Determiner & Adverbs",
+      "grammar_focus": "Which/Whose + N + Aux + S + V? / How + Adv",
+      "tags": ["WH_MOVEMENT", "AUX_INVERSION"],
+      "model": "He takes the blue train to work every day.",
+      "model_ja": "彼は毎日青い電車で通勤します。",
+      "items": [
+        {
+          "base": "He takes the blue train to work every day.",
+          "base_ja": "彼は毎日青い電車で通勤します。",
+          "cue": "Ask with Which train.",
+          "cue_ja": "「どの電車に」を尋ねる疑問文にしてください。",
+          "answer": "Which train does he take to work every day?",
+          "answer_ja": "彼は毎日どの電車で通勤しますか？"
+        },
+        {
+          "base": "They lived near the coast in Osaka for five years.",
+          "base_ja": "彼らは5年間、大阪の海沿いに住んでいました。",
+          "cue": "Ask with How long.",
+          "cue_ja": "「どのくらいの間」を尋ねる疑問文にしてください。",
+          "answer": "How long did they live near the coast in Osaka?",
+          "answer_ja": "彼らはどのくらいの間、大阪の海沿いに住んでいましたか？"
+        },
+        {
+          "base": "Ben found Anna's umbrella near the south gate.",
+          "base_ja": "ベンは南門の近くでアンナの傘を見つけました。",
+          "cue": "Ask with Whose umbrella.",
+          "cue_ja": "「誰の傘か」を尋ねる疑問文にしてください。",
+          "answer": "Whose umbrella did Ben find near the south gate?",
+          "answer_ja": "ベンは南門の近くで誰の傘を見つけましたか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U08",
+      "unit_number": 8,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Passive Voice Statements",
+      "grammar_focus": "S(Patient) + be + V-en (+ by A)",
+      "tags": ["PASSIVE_VOICE", "CLAUSE_VALENCY"],
+      "model": "The chef cleans the wooden counter every evening.",
+      "model_ja": "シェフは毎晩、木のカウンターを掃除します。",
+      "items": [
+        {
+          "base": "The chef cleans the wooden counter every evening.",
+          "base_ja": "シェフは毎晩、木のカウンターを掃除します。",
+          "cue": "Change to passive voice.",
+          "cue_ja": "受動態にしてください。",
+          "answer": "The wooden counter is cleaned by the chef every evening.",
+          "answer_ja": "木のカウンターは毎晩シェフによって掃除されます。"
+        },
+        {
+          "base": "A local architect designed that brick library.",
+          "base_ja": "地元の建築家があのレンガ造りの図書館を設計しました。",
+          "cue": "Change to passive voice.",
+          "cue_ja": "受動態にしてください。",
+          "answer": "That brick library was designed by a local architect.",
+          "answer_ja": "あのレンガ造りの図書館は地元の建築家によって設計されました。"
+        },
+        {
+          "base": "The museum is closed on Mondays during winter.",
+          "base_ja": "その美術館は冬の間、月曜日は休館です。",
+          "cue": "Change Mondays to Tuesdays.",
+          "cue_ja": "Mondays を Tuesdays に変えてください。",
+          "answer": "The museum is closed on Tuesdays during winter.",
+          "answer_ja": "その美術館は冬の間、火曜日は休館です。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U09",
+      "unit_number": 9,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Passive Questions & Modals",
+      "grammar_focus": "Is/Was + S + V-en? / Wh + modal + S + be + V-en?",
+      "tags": ["PASSIVE_VOICE", "AUX_INVERSION", "WH_MOVEMENT"],
+      "model": "These forms can be submitted online today.",
+      "model_ja": "これらの書類は今日オンラインで提出できます。",
+      "items": [
+        {
+          "base": "These forms can be submitted online today.",
+          "base_ja": "これらの書類は今日オンラインで提出できます。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Can these forms be submitted online today?",
+          "answer_ja": "これらの書類は今日オンラインで提出できますか？"
+        },
+        {
+          "base": "The parcel was delivered to the front desk.",
+          "base_ja": "小包は受付に配達されました。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Was the parcel delivered to the front desk?",
+          "answer_ja": "小包は受付に配達されましたか？"
+        },
+        {
+          "base": "The spare battery should be charged before dawn.",
+          "base_ja": "予備バッテリーは夜明け前に充電すべきです。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "The spare battery shouldn't be charged before dawn.",
+          "answer_ja": "予備バッテリーは夜明け前に充電すべきではありません。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U10",
+      "unit_number": 10,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Present Perfect Duration",
+      "grammar_focus": "S + have/has + V-en / been V-ing + for/since",
+      "tags": ["PERFECT_CONT", "PROGRESSIVE"],
+      "model": "Rina has lived in Sapporo for six years.",
+      "model_ja": "リナは6年間札幌に住んでいます。",
+      "items": [
+        {
+          "base": "Rina has lived in Sapporo for six years.",
+          "base_ja": "リナは6年間札幌に住んでいます。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Has Rina lived in Sapporo for six years?",
+          "answer_ja": "リナは6年間札幌に住んでいますか？"
+        },
+        {
+          "base": "He has been working on that report since nine.",
+          "base_ja": "彼は9時からその報告書に取り組んでいます。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "He hasn't been working on that report since nine.",
+          "answer_ja": "彼は9時からその報告書に取り組んでいません。"
+        },
+        {
+          "base": "They have known each other for ten years.",
+          "base_ja": "彼らは10年間お互いを知っています。",
+          "cue": "Ask with How long.",
+          "cue_ja": "「どのくらいの間」を尋ねる疑問文にしてください。",
+          "answer": "How long have they known each other?",
+          "answer_ja": "彼らはどのくらいの間お互いを知っていますか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U11",
+      "unit_number": 11,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Present Perfect Result & Experience",
+      "grammar_focus": "S + have/has + already/yet/ever + V-en",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "She has already sent the final schedule to everyone.",
+      "model_ja": "彼女はすでに全員に最終スケジュールを送りました。",
+      "items": [
+        {
+          "base": "She has already sent the final schedule to everyone.",
+          "base_ja": "彼女はすでに全員に最終スケジュールを送りました。",
+          "cue": "Make it negative (replace already with yet at the end).",
+          "cue_ja": "否定文にしてください（already を文末の yet に変える）。",
+          "answer": "She hasn't sent the final schedule to everyone yet.",
+          "answer_ja": "彼女はまだ全員に最終スケジュールを送っていません。"
+        },
+        {
+          "base": "You have visited the northern island before.",
+          "base_ja": "あなたは以前にその北の島を訪れたことがあります。",
+          "cue": "Make it a question (replace before with ever).",
+          "cue_ja": "経験を尋ねる疑問文にしてください（before を ever に変える）。",
+          "answer": "Have you ever visited the northern island?",
+          "answer_ja": "あなたはこれまでにその北の島を訪れたことがありますか？"
+        },
+        {
+          "base": "We have finished reading the safety manual.",
+          "base_ja": "私たちは安全マニュアルを読み終えました。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Have we finished reading the safety manual?",
+          "answer_ja": "私たちは安全マニュアルを読み終えましたか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U12",
+      "unit_number": 12,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Imperative, Negative & Tag Questions",
+      "grammar_focus": "Don't V ... / Isn't + S ...? / ..., Aux + Pron?",
+      "tags": ["IMPERATIVE_TAG_Q", "AUX_INVERSION"],
+      "model": "Leave your passport on the reception counter.",
+      "model_ja": "受付カウンターにパスポートを置いてください。",
+      "items": [
+        {
+          "base": "Leave your passport on the reception counter.",
+          "base_ja": "受付カウンターにパスポートを置いてください。",
+          "cue": "Make it a negative imperative.",
+          "cue_ja": "否定の命令文にしてください。",
+          "answer": "Don't leave your passport on the reception counter.",
+          "answer_ja": "受付カウンターにパスポートを置かないでください。"
+        },
+        {
+          "base": "The ferry ran on time yesterday.",
+          "base_ja": "昨日、フェリーは時間通りに運航しました。",
+          "cue": "Add a tag question.",
+          "cue_ja": "付加疑問文にしてください。",
+          "answer": "The ferry ran on time yesterday, didn't it?",
+          "answer_ja": "昨日、フェリーは時間通りに運航しましたよね？"
+        },
+        {
+          "base": "He remembered the morning meeting today.",
+          "base_ja": "彼は今日の朝の会議を覚えていました。",
+          "cue": "Make it a negative question.",
+          "cue_ja": "否定疑問文にしてください。",
+          "answer": "Didn't he remember the morning meeting today?",
+          "answer_ja": "彼は今日の朝の会議を覚えていませんでしたか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U13",
+      "unit_number": 13,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Nominal Infinitive & It-Extraposition",
+      "grammar_focus": "S + want/plan + to V / It is + Adj + to V",
+      "tags": ["INF_NOMINAL", "CLAUSE_VALENCY"],
+      "model": "Ken plans to renew his driver's license this week.",
+      "model_ja": "ケンは今週、運転免許を更新する予定です。",
+      "items": [
+        {
+          "base": "Ken plans to renew his driver's license this week.",
+          "base_ja": "ケンは今週、運転免許を更新する予定です。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "Ken doesn't plan to renew his driver's license this week.",
+          "answer_ja": "ケンは今週、運転免許を更新する予定ではありません。"
+        },
+        {
+          "base": "She decided to rent a smaller studio downtown.",
+          "base_ja": "彼女は都心のもっと小さなスタジオを借りることにしました。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Did she decide to rent a smaller studio downtown?",
+          "answer_ja": "彼女は都心のもっと小さなスタジオを借りることにしましたか？"
+        },
+        {
+          "base": "It is easy to find the station from here.",
+          "base_ja": "ここから駅を見つけるのは簡単です。",
+          "cue": "Change easy to hard.",
+          "cue_ja": "easy を hard に変えてください。",
+          "answer": "It is hard to find the station from here.",
+          "answer_ja": "ここから駅を見つけるのは難しいです。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U14",
+      "unit_number": 14,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Infinitive vs Gerund",
+      "grammar_focus": "decide to V vs enjoy / consider / avoid V-ing",
+      "tags": ["INF_VS_GERUND", "INF_NOMINAL"],
+      "model": "Hannah enjoys sketching coastal cliffs in summer.",
+      "model_ja": "ハンナは夏に海岸の崖をスケッチするのを楽しんでいます。",
+      "items": [
+        {
+          "base": "Hannah enjoys sketching coastal cliffs in summer.",
+          "base_ja": "ハンナは夏に海岸の崖をスケッチするのを楽しんでいます。",
+          "cue": "Change enjoys to avoids.",
+          "cue_ja": "enjoys を avoids に変えてください。",
+          "answer": "Hannah avoids sketching coastal cliffs in summer.",
+          "answer_ja": "ハンナは夏に海岸の崖をスケッチするのを避けています。"
+        },
+        {
+          "base": "He considered postponing the summer trip.",
+          "base_ja": "彼は夏の旅行を延期することを検討しました。",
+          "cue": "Change considered to decided (adjust the verb form).",
+          "cue_ja": "considered を decided に変えてください（動詞の形も合わせる）。",
+          "answer": "He decided to postpone the summer trip.",
+          "answer_ja": "彼は夏の旅行を延期することに決めました。"
+        },
+        {
+          "base": "She promised to attend the Friday meeting.",
+          "base_ja": "彼女は金曜日の会議に出席すると約束しました。",
+          "cue": "Change promised to avoided (adjust the verb form).",
+          "cue_ja": "promised を avoided に変えてください（動詞の形も合わせる）。",
+          "answer": "She avoided attending the Friday meeting.",
+          "answer_ja": "彼女は金曜日の会議に出席するのを避けました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U15",
+      "unit_number": 15,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Adjectival Infinitive Post-Modifier",
+      "grammar_focus": "N + to V (+ Prep)",
+      "tags": ["INF_ADJECTIVAL"],
+      "model": "We found a quiet bench to sit on.",
+      "model_ja": "私たちは座れる静かなベンチを見つけました。",
+      "items": [
+        {
+          "base": "We found a quiet bench to sit on.",
+          "base_ja": "私たちは座れる静かなベンチを見つけました。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "We didn't find a quiet bench to sit on.",
+          "answer_ja": "私たちは座れる静かなベンチを見つけられませんでした。"
+        },
+        {
+          "base": "I have an urgent email to send this morning.",
+          "base_ja": "今朝送るべき急ぎのメールがあります。",
+          "cue": "Change I to She.",
+          "cue_ja": "主語を I から She に変えてください。",
+          "answer": "She has an urgent email to send this morning.",
+          "answer_ja": "彼女は今朝送るべき急ぎのメールがあります。"
+        },
+        {
+          "base": "He needs a reliable partner to talk with.",
+          "base_ja": "彼は話せる信頼できる相手が必要です。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Does he need a reliable partner to talk with?",
+          "answer_ja": "彼は話せる信頼できる相手が必要ですか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U16",
+      "unit_number": 16,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Adverbial Infinitive: Purpose & Emotion",
+      "grammar_focus": "S + V ... to V / S + be + Adj + to V",
+      "tags": ["INF_ADVERBIAL"],
+      "model": "She woke up early to catch the first ferry.",
+      "model_ja": "彼女は始発のフェリーに乗るために早起きしました。",
+      "items": [
+        {
+          "base": "She woke up early to catch the first ferry.",
+          "base_ja": "彼女は始発のフェリーに乗るために早起きしました。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Did she wake up early to catch the first ferry?",
+          "answer_ja": "彼女は始発のフェリーに乗るために早起きしましたか？"
+        },
+        {
+          "base": "I am delighted to hear you arrived safely.",
+          "base_ja": "あなたが無事に着いたと聞いて嬉しいです。",
+          "cue": "Change delighted to relieved.",
+          "cue_ja": "delighted を relieved に変えてください。",
+          "answer": "I am relieved to hear you arrived safely.",
+          "answer_ja": "あなたが無事に着いたと聞いて安心しました。"
+        },
+        {
+          "base": "They turned down the radio to concentrate better.",
+          "base_ja": "彼らはもっと集中するためにラジオの音量を下げました。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "They didn't turn down the radio to concentrate better.",
+          "answer_ja": "彼らはもっと集中するためにラジオの音量を下げませんでした。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U17",
+      "unit_number": 17,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Participle Post-Modifier",
+      "grammar_focus": "N + V-ing (active) / N + V-en (passive)",
+      "tags": ["PARTICIPLE_MOD"],
+      "model": "Look at the notice posted on the wall.",
+      "model_ja": "壁に貼られている案内を見てください。",
+      "items": [
+        {
+          "base": "Look at the notice posted on the wall.",
+          "base_ja": "壁に貼られている案内を見てください。",
+          "cue": "Change notice to map.",
+          "cue_ja": "notice を map に変えてください。",
+          "answer": "Look at the map posted on the wall.",
+          "answer_ja": "壁に貼られている地図を見てください。"
+        },
+        {
+          "base": "The woman wearing a red coat is my advisor.",
+          "base_ja": "赤いコートを着ている女性は私の指導教員です。",
+          "cue": "Change red to blue.",
+          "cue_ja": "red を blue に変えてください。",
+          "answer": "The woman wearing a blue coat is my advisor.",
+          "answer_ja": "青いコートを着ている女性は私の指導教員です。"
+        },
+        {
+          "base": "The packages left near the gate belong to Ken.",
+          "base_ja": "門の近くに置かれた荷物はケンのものです。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Do the packages left near the gate belong to Ken?",
+          "answer_ja": "門の近くに置かれた荷物はケンのものですか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U18",
+      "unit_number": 18,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Participle Clause (Front)",
+      "grammar_focus": "V-ing / V-en ..., S + V ...",
+      "tags": ["PARTICIPLE_CLAUSE"],
+      "model": "Because he felt tired, he went to bed early.",
+      "model_ja": "疲れていたので、彼は早く寝ました。",
+      "items": [
+        {
+          "base": "Because he felt tired, he went to bed early.",
+          "base_ja": "疲れていたので、彼は早く寝ました。",
+          "cue": "Shorten the first clause into a participle clause.",
+          "cue_ja": "前半の節を分詞構文に短縮してください。",
+          "answer": "Feeling tired, he went to bed early.",
+          "answer_ja": "疲れていたので、彼は早く寝ました。"
+        },
+        {
+          "base": "When she heard the news, she called her sister.",
+          "base_ja": "そのニュースを聞いたとき、彼女は妹に電話しました。",
+          "cue": "Shorten the first clause into a participle clause.",
+          "cue_ja": "前半の節を分詞構文に短縮してください。",
+          "answer": "Hearing the news, she called her sister.",
+          "answer_ja": "そのニュースを聞いて、彼女は妹に電話しました。"
+        },
+        {
+          "base": "Because it was built in nineteen twenty, the hall looks classic.",
+          "base_ja": "1920年に建てられたので、そのホールは古風に見えます。",
+          "cue": "Shorten the first clause into a past participle clause.",
+          "cue_ja": "前半の節を過去分詞の分詞構文に短縮してください。",
+          "answer": "Built in nineteen twenty, the hall looks classic.",
+          "answer_ja": "1920年に建てられたので、そのホールは古風に見えます。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U19",
+      "unit_number": 19,
+      "pattern_index": 1,
+      "grammar_tier": 2,
+      "title": "Trailing & Perfect Participle Clause",
+      "grammar_focus": "S + V ..., V-ing / Having V-en ..., S + V ...",
+      "tags": ["PARTICIPLE_CLAUSE", "PERFECT_RESULT_EXP"],
+      "model": "Tom sat by the window and sketched the skyline.",
+      "model_ja": "トムは窓辺に座って街並みをスケッチしました。",
+      "items": [
+        {
+          "base": "Tom sat by the window and sketched the skyline.",
+          "base_ja": "トムは窓辺に座って街並みをスケッチしました。",
+          "cue": "Turn \"and sketched\" into a trailing participle.",
+          "cue_ja": "\"and sketched\" を文末の分詞構文に変えてください。",
+          "answer": "Tom sat by the window, sketching the skyline.",
+          "answer_ja": "トムは街並みをスケッチしながら窓辺に座っていました。"
+        },
+        {
+          "base": "After he packed his bag, Sam checked the stove.",
+          "base_ja": "荷造りを終えたあと、サムはコンロを確認しました。",
+          "cue": "Shorten the first clause using Having.",
+          "cue_ja": "前半の節を Having の完了分詞構文に短縮してください。",
+          "answer": "Having packed his bag, Sam checked the stove.",
+          "answer_ja": "荷造りを終えてから、サムはコンロを確認しました。"
+        },
+        {
+          "base": "After she finished the draft, Mia shared the link.",
+          "base_ja": "下書きを終えたあと、ミアはリンクを共有しました。",
+          "cue": "Shorten the first clause using Having.",
+          "cue_ja": "前半の節を Having の完了分詞構文に短縮してください。",
+          "answer": "Having finished the draft, Mia shared the link.",
+          "answer_ja": "下書きを終えてから、ミアはリンクを共有しました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U20",
+      "unit_number": 20,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Time & Condition Conjunctions",
+      "grammar_focus": "when / before / if / unless + 現在形, S + will + V",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "I will call you when the train arrives.",
+      "model_ja": "電車が着いたら電話します。",
+      "items": [
+        {
+          "base": "I will call you when the train arrives.",
+          "base_ja": "電車が着いたら電話します。",
+          "cue": "Change when to before.",
+          "cue_ja": "when を before に変えてください。",
+          "answer": "I will call you before the train arrives.",
+          "answer_ja": "電車が着く前に電話します。"
+        },
+        {
+          "base": "We will cancel the picnic if it rains tomorrow.",
+          "base_ja": "明日雨が降ったら、ピクニックを中止します。",
+          "cue": "Make the main clause negative.",
+          "cue_ja": "主節を否定文にしてください。",
+          "answer": "We won't cancel the picnic if it rains tomorrow.",
+          "answer_ja": "明日雨が降っても、ピクニックは中止しません。"
+        },
+        {
+          "base": "You will miss the bus if you don't hurry.",
+          "base_ja": "急がないとバスに乗り遅れます。",
+          "cue": "Replace \"if you don't\" with \"unless you\".",
+          "cue_ja": "\"if you don't\" を \"unless you\" に言い換えてください。",
+          "answer": "You will miss the bus unless you hurry.",
+          "answer_ja": "急がない限りバスに乗り遅れます。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U21",
+      "unit_number": 21,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Reason & Concession Conjunctions",
+      "grammar_focus": "because / since / although + S + V",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "We stayed home because the subway stopped early.",
+      "model_ja": "地下鉄が早く止まったので、私たちは家にいました。",
+      "items": [
+        {
+          "base": "We stayed home because the subway stopped early.",
+          "base_ja": "地下鉄が早く止まったので、私たちは家にいました。",
+          "cue": "Change because to since.",
+          "cue_ja": "because を since に変えてください。",
+          "answer": "We stayed home since the subway stopped early.",
+          "answer_ja": "地下鉄が早く止まったので、私たちは家にいました。"
+        },
+        {
+          "base": "Although it was cold, they ate lunch outside.",
+          "base_ja": "寒かったけれども、彼らは外で昼食を食べました。",
+          "cue": "Change Although to Even though.",
+          "cue_ja": "Although を Even though に変えてください。",
+          "answer": "Even though it was cold, they ate lunch outside.",
+          "answer_ja": "とても寒かったけれども、彼らは外で昼食を食べました。"
+        },
+        {
+          "base": "She canceled the picnic because she felt sick.",
+          "base_ja": "気分が悪かったので、彼女はピクニックを中止しました。",
+          "cue": "Make the main clause a question.",
+          "cue_ja": "主節を疑問文にしてください。",
+          "answer": "Did she cancel the picnic because she felt sick?",
+          "answer_ja": "彼女は気分が悪かったのでピクニックを中止しましたか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U22",
+      "unit_number": 22,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Noun Clauses with that",
+      "grammar_focus": "S + think / be sure (that) + S' + V'",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "I am sure that he remembers the plan.",
+      "model_ja": "彼は計画を覚えていると確信しています。",
+      "items": [
+        {
+          "base": "I am sure that he remembers the plan.",
+          "base_ja": "彼は計画を覚えていると確信しています。",
+          "cue": "Change sure to glad.",
+          "cue_ja": "sure を glad に変えてください。",
+          "answer": "I am glad that he remembers the plan.",
+          "answer_ja": "彼が計画を覚えていて嬉しいです。"
+        },
+        {
+          "base": "I think that the shop is still open.",
+          "base_ja": "その店はまだ開いていると思います。",
+          "cue": "Change I think to She believes.",
+          "cue_ja": "I think を She believes に変えてください。",
+          "answer": "She believes that the shop is still open.",
+          "answer_ja": "彼女はその店がまだ開いていると信じています。"
+        },
+        {
+          "base": "She is afraid that the flight is delayed.",
+          "base_ja": "彼女は便が遅れているのではないかと心配しています。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Is she afraid that the flight is delayed?",
+          "answer_ja": "彼女は便が遅れているのではないかと心配していますか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U23",
+      "unit_number": 23,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Indirect Questions (Wh)",
+      "grammar_focus": "Do you know / I don't know + Wh + S + V",
+      "tags": ["WH_MOVEMENT", "AUX_INVERSION"],
+      "model": "Where does the airport bus stop?",
+      "model_ja": "空港バスはどこに停まりますか？",
+      "items": [
+        {
+          "base": "Where does the airport bus stop?",
+          "base_ja": "空港バスはどこに停まりますか？",
+          "cue": "Embed after \"Do you know\".",
+          "cue_ja": "\"Do you know\" の後ろの間接疑問にしてください。",
+          "answer": "Do you know where the airport bus stops?",
+          "answer_ja": "空港バスがどこに停まるか知っていますか？"
+        },
+        {
+          "base": "When does the library close on Sundays?",
+          "base_ja": "日曜日に図書館は何時に閉まりますか？",
+          "cue": "Embed after \"Do you know\".",
+          "cue_ja": "\"Do you know\" の後ろの間接疑問にしてください。",
+          "answer": "Do you know when the library closes on Sundays?",
+          "answer_ja": "日曜日に図書館が何時に閉まるか知っていますか？"
+        },
+        {
+          "base": "What did Ken buy at the bookstore?",
+          "base_ja": "ケンは書店で何を買いましたか？",
+          "cue": "Embed after \"I don't know\".",
+          "cue_ja": "\"I don't know\" の後ろの間接疑問にしてください。",
+          "answer": "I don't know what Ken bought at the bookstore.",
+          "answer_ja": "ケンが書店で何を買ったか分かりません。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U24",
+      "unit_number": 24,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Embedded if / whether Clauses",
+      "grammar_focus": "I wonder if / whether + S + V",
+      "tags": ["CLAUSE_VALENCY", "AUX_INVERSION"],
+      "model": "Is the museum open on Mondays?",
+      "model_ja": "その美術館は月曜日に開いていますか？",
+      "items": [
+        {
+          "base": "Is the museum open on Mondays?",
+          "base_ja": "その美術館は月曜日に開いていますか？",
+          "cue": "Embed after \"I wonder if\".",
+          "cue_ja": "\"I wonder if\" の後ろに埋め込んでください。",
+          "answer": "I wonder if the museum is open on Mondays.",
+          "answer_ja": "その美術館が月曜日に開いているかなあ。"
+        },
+        {
+          "base": "Did he receive our email this morning?",
+          "base_ja": "彼は今朝私たちのメールを受け取りましたか？",
+          "cue": "Embed after \"I wonder whether\".",
+          "cue_ja": "\"I wonder whether\" の後ろに埋め込んでください。",
+          "answer": "I wonder whether he received our email this morning.",
+          "answer_ja": "彼が今朝私たちのメールを受け取ったかどうか気になります。"
+        },
+        {
+          "base": "Can we check whether the gate is unlocked?",
+          "base_ja": "門の鍵が開いているかどうか確認できますか？",
+          "cue": "Change whether to if.",
+          "cue_ja": "whether を if に変えてください。",
+          "answer": "Can we check if the gate is unlocked?",
+          "answer_ja": "門の鍵が開いているかどうか確認できますか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U25",
+      "unit_number": 25,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Equatives & Comparatives",
+      "grammar_focus": "as + Adj + as / -er than / more ... than",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "This laptop is as light as my old tablet.",
+      "model_ja": "このノートPCは私の古いタブレットと同じくらい軽いです。",
+      "items": [
+        {
+          "base": "This laptop is as light as my old tablet.",
+          "base_ja": "このノートPCは私の古いタブレットと同じくらい軽いです。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "This laptop isn't as light as my old tablet.",
+          "answer_ja": "このノートPCは私の古いタブレットほど軽くありません。"
+        },
+        {
+          "base": "The express train is fast compared to the bus.",
+          "base_ja": "特急電車はバスに比べて速いです。",
+          "cue": "Rewrite using faster than.",
+          "cue_ja": "faster than を使った比較文にしてください。",
+          "answer": "The express train is faster than the bus.",
+          "answer_ja": "特急電車はバスより速いです。"
+        },
+        {
+          "base": "This green chair is more comfortable than that sofa.",
+          "base_ja": "この緑の椅子はあのソファより快適です。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Is this green chair more comfortable than that sofa?",
+          "answer_ja": "この緑の椅子はあのソファより快適ですか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U26",
+      "unit_number": 26,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Superlatives & Intensified Comparatives",
+      "grammar_focus": "the -est / much + -er",
+      "tags": ["CLAUSE_VALENCY", "PERFECT_RESULT_EXP"],
+      "model": "This café is the quietest place in our neighborhood.",
+      "model_ja": "このカフェは私たちの近所で一番静かな場所です。",
+      "items": [
+        {
+          "base": "This café is the quietest place in our neighborhood.",
+          "base_ja": "このカフェは私たちの近所で一番静かな場所です。",
+          "cue": "Change quietest to busiest.",
+          "cue_ja": "quietest を busiest に変えてください。",
+          "answer": "This café is the busiest place in our neighborhood.",
+          "answer_ja": "このカフェは私たちの近所で一番混んでいる場所です。"
+        },
+        {
+          "base": "The new route is faster than the old one.",
+          "base_ja": "新しいルートは古いルートより速いです。",
+          "cue": "Add \"much\" before faster.",
+          "cue_ja": "faster の前に強調の \"much\" を入れてください。",
+          "answer": "The new route is much faster than the old one.",
+          "answer_ja": "新しいルートは古いルートよりずっと速いです。"
+        },
+        {
+          "base": "That trail is the most popular hike in summer.",
+          "base_ja": "その登山道は夏に一番人気のあるハイキングコースです。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Is that trail the most popular hike in summer?",
+          "answer_ja": "その登山道は夏に一番人気のあるハイキングコースですか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U27",
+      "unit_number": 27,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Past Perfect",
+      "grammar_focus": "S + had + V-en before / when + S + V(過去)",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "The train left before we reached the platform.",
+      "model_ja": "私たちがホームに着く前に電車は出発しました。",
+      "items": [
+        {
+          "base": "The train left before we reached the platform.",
+          "base_ja": "私たちがホームに着く前に電車は出発しました。",
+          "cue": "Change left to past perfect.",
+          "cue_ja": "left を過去完了形にしてください。",
+          "answer": "The train had left before we reached the platform.",
+          "answer_ja": "私たちがホームに着く前に電車は出発してしまっていました。"
+        },
+        {
+          "base": "She had finished dinner when I called her.",
+          "base_ja": "私が電話したとき、彼女は夕食を終えていました。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "She hadn't finished dinner when I called her.",
+          "answer_ja": "私が電話したとき、彼女は夕食を終えていませんでした。"
+        },
+        {
+          "base": "He had never seen real snow before that trip.",
+          "base_ja": "彼はその旅行の前まで本物の雪を見たことがありませんでした。",
+          "cue": "Change never to already.",
+          "cue_ja": "never を already に変えてください。",
+          "answer": "He had already seen real snow before that trip.",
+          "answer_ja": "彼はその旅行の前にすでに本物の雪を見ていました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U28",
+      "unit_number": 28,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Future Perfect & Progressive",
+      "grammar_focus": "will have V-en / will be V-ing",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "They will have arrived at the airport by noon.",
+      "model_ja": "彼らは正午までに空港に到着しているでしょう。",
+      "items": [
+        {
+          "base": "They will have arrived at the airport by noon.",
+          "base_ja": "彼らは正午までに空港に到着しているでしょう。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Will they have arrived at the airport by noon?",
+          "answer_ja": "彼らは正午までに空港に到着しているでしょうか？"
+        },
+        {
+          "base": "She will have finished the draft by Friday evening.",
+          "base_ja": "彼女は金曜の夕方までに下書きを終えているでしょう。",
+          "cue": "Make it negative.",
+          "cue_ja": "否定文にしてください。",
+          "answer": "She won't have finished the draft by Friday evening.",
+          "answer_ja": "彼女は金曜の夕方までに下書きを終えていないでしょう。"
+        },
+        {
+          "base": "We will be waiting near the north exit at six.",
+          "base_ja": "私たちは6時に北口の近くで待っている予定です。",
+          "cue": "Make it a question.",
+          "cue_ja": "疑問文にしてください。",
+          "answer": "Will we be waiting near the north exit at six?",
+          "answer_ja": "私たちは6時に北口の近くで待っている予定ですか？"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U29",
+      "unit_number": 29,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Indirect Speech: Statements",
+      "grammar_focus": "said (that) + S + 過去形 / told me that ...",
+      "tags": ["CLAUSE_VALENCY", "PRESENT_PAST"],
+      "model": "Ken said that he needs more time.",
+      "model_ja": "ケンはもっと時間が必要だと言いました。",
+      "items": [
+        {
+          "base": "Ken said that he needs more time.",
+          "base_ja": "ケンはもっと時間が必要だと言いました。",
+          "cue": "Shift needs to past tense (backshift).",
+          "cue_ja": "時制の一致で needs を過去形にしてください。",
+          "answer": "Ken said that he needed more time.",
+          "answer_ja": "ケンはもっと時間が必要だと言いました。"
+        },
+        {
+          "base": "I think that the meeting was canceled.",
+          "base_ja": "会議は中止されたと思います。",
+          "cue": "Change think to thought.",
+          "cue_ja": "think を thought に変えてください。",
+          "answer": "I thought that the meeting was canceled.",
+          "answer_ja": "会議は中止されたと思っていました。"
+        },
+        {
+          "base": "She told me that she can speak French.",
+          "base_ja": "彼女はフランス語を話せると私に言いました。",
+          "cue": "Shift can to past tense (backshift).",
+          "cue_ja": "時制の一致で can を過去形にしてください。",
+          "answer": "She told me that she could speak French.",
+          "answer_ja": "彼女はフランス語を話せると私に言いました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U30",
+      "unit_number": 30,
+      "pattern_index": 1,
+      "grammar_tier": 3,
+      "title": "Indirect Speech: Questions & Requests",
+      "grammar_focus": "asked me if / Wh + S + V / told O (not) to V",
+      "tags": ["WH_MOVEMENT", "PRESENT_PAST"],
+      "model": "The guide asked us to stay together.",
+      "model_ja": "ガイドは私たちにまとまって行動するよう頼みました。",
+      "items": [
+        {
+          "base": "The guide asked us to stay together.",
+          "base_ja": "ガイドは私たちにまとまって行動するよう頼みました。",
+          "cue": "Change asked to told.",
+          "cue_ja": "asked を told に変えてください。",
+          "answer": "The guide told us to stay together.",
+          "answer_ja": "ガイドは私たちにまとまって行動するよう言いました。"
+        },
+        {
+          "base": "He told us to leave the back door open.",
+          "base_ja": "彼は私たちに裏口を開けておくよう言いました。",
+          "cue": "Make the infinitive negative (add not before to).",
+          "cue_ja": "不定詞を否定（not to）にしてください。",
+          "answer": "He told us not to leave the back door open.",
+          "answer_ja": "彼は私たちに裏口を開けておかないよう言いました。"
+        },
+        {
+          "base": "She asked me where I live.",
+          "base_ja": "彼女は私にどこに住んでいるか尋ねました。",
+          "cue": "Shift live to past tense (backshift).",
+          "cue_ja": "時制の一致で live を過去形にしてください。",
+          "answer": "She asked me where I lived.",
+          "answer_ja": "彼女は私にどこに住んでいるか尋ねました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U31",
+      "unit_number": 31,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Subject Relative Pronoun (who / which)",
+      "grammar_focus": "先行詞 + who / which / that + V ...",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "I met an engineer. He speaks four languages.",
+      "model_ja": "私はエンジニアに会いました。彼は4か国語を話します。",
+      "items": [
+        {
+          "base": "I met an engineer. He speaks four languages.",
+          "base_ja": "私はエンジニアに会いました。彼は4か国語を話します。",
+          "cue": "Combine into one sentence using who.",
+          "cue_ja": "who を使って1文に結合してください。",
+          "answer": "I met an engineer who speaks four languages.",
+          "answer_ja": "私は4か国語を話すエンジニアに会いました。"
+        },
+        {
+          "base": "I bought a jacket. It folds into a pocket.",
+          "base_ja": "私はジャケットを買いました。それはポケットに収まります。",
+          "cue": "Combine into one sentence using which.",
+          "cue_ja": "which を使って1文に結合してください。",
+          "answer": "I bought a jacket which folds into a pocket.",
+          "answer_ja": "私はポケットに収まるジャケットを買いました。"
+        },
+        {
+          "base": "The woman who called earlier left a message.",
+          "base_ja": "さっき電話してきた女性は伝言を残しました。",
+          "cue": "Change who to that.",
+          "cue_ja": "who を that に変えてください。",
+          "answer": "The woman that called earlier left a message.",
+          "answer_ja": "さっき電話してきた女性は伝言を残しました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U32",
+      "unit_number": 32,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Object Relative & Stranded Prepositions",
+      "grammar_focus": "N + (that) + S + V (+ Prep)",
+      "tags": ["WH_MOVEMENT", "LINKING_REDUCTION"],
+      "model": "The video that you sent me was really helpful.",
+      "model_ja": "あなたが送ってくれた動画は本当に役に立ちました。",
+      "items": [
+        {
+          "base": "The video that you sent me was really helpful.",
+          "base_ja": "あなたが送ってくれた動画は本当に役に立ちました。",
+          "cue": "Drop the optional relative pronoun.",
+          "cue_ja": "省略できる関係代名詞を削除してください。",
+          "answer": "The video you sent me was really helpful.",
+          "answer_ja": "あなたが送ってくれた動画は本当に役に立ちました。"
+        },
+        {
+          "base": "That is the hotel which we stayed at last summer.",
+          "base_ja": "あれは私たちが去年の夏に泊まったホテルです。",
+          "cue": "Drop the optional relative pronoun.",
+          "cue_ja": "省略できる関係代名詞を削除してください。",
+          "answer": "That is the hotel we stayed at last summer.",
+          "answer_ja": "あれは私たちが去年の夏に泊まったホテルです。"
+        },
+        {
+          "base": "I lost the umbrella I bought yesterday.",
+          "base_ja": "昨日買った傘をなくしました。",
+          "cue": "Change umbrella to wallet.",
+          "cue_ja": "umbrella を wallet に変えてください。",
+          "answer": "I lost the wallet I bought yesterday.",
+          "answer_ja": "昨日買った財布をなくしました。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U33",
+      "unit_number": 33,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Possessive whose & Non-Restrictive",
+      "grammar_focus": "N + whose + N + V / 先行詞, who / which + V",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "I know a chef. His restaurant won an award.",
+      "model_ja": "私はシェフを知っています。彼の店は賞を取りました。",
+      "items": [
+        {
+          "base": "I know a chef. His restaurant won an award.",
+          "base_ja": "私はシェフを知っています。彼の店は賞を取りました。",
+          "cue": "Combine into one sentence using whose.",
+          "cue_ja": "whose を使って1文に結合してください。",
+          "answer": "I know a chef whose restaurant won an award.",
+          "answer_ja": "私は店が賞を取ったシェフを知っています。"
+        },
+        {
+          "base": "The team finished early. This made everyone happy.",
+          "base_ja": "チームは早く終えました。そのことが皆を喜ばせました。",
+          "cue": "Combine using comma which (drop This).",
+          "cue_ja": "カンマ＋which を使って1文にしてください（This を削除）。",
+          "answer": "The team finished early, which made everyone happy.",
+          "answer_ja": "チームは早く終え、そのことで皆が喜びました。"
+        },
+        {
+          "base": "My brother, who lives in Sydney, visits us every winter.",
+          "base_ja": "シドニーに住んでいる兄は毎年冬に私たちを訪ねます。",
+          "cue": "Change brother to sister.",
+          "cue_ja": "brother を sister に変えてください。",
+          "answer": "My sister, who lives in Sydney, visits us every winter.",
+          "answer_ja": "シドニーに住んでいる姉は毎年冬に私たちを訪ねます。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U34",
+      "unit_number": 34,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Relative Adverbs (where / when / why)",
+      "grammar_focus": "場所 + where / 時 + when / reason why + S + V",
+      "tags": ["WH_MOVEMENT", "CLAUSE_VALENCY"],
+      "model": "This is the park. We used to play there.",
+      "model_ja": "これは公園です。私たちは昔そこで遊んでいました。",
+      "items": [
+        {
+          "base": "This is the park. We used to play there.",
+          "base_ja": "これは公園です。私たちは昔そこで遊んでいました。",
+          "cue": "Combine using where (drop there).",
+          "cue_ja": "where を使って1文に結合してください（there を削除）。",
+          "answer": "This is the park where we used to play.",
+          "answer_ja": "これは私たちが昔よく遊んだ公園です。"
+        },
+        {
+          "base": "I remember the day. We first met then.",
+          "base_ja": "あの日を覚えています。そのとき私たちは初めて会いました。",
+          "cue": "Combine using when (drop then).",
+          "cue_ja": "when を使って1文に結合してください（then を削除）。",
+          "answer": "I remember the day when we first met.",
+          "answer_ja": "私たちは初めて会った日を覚えています。"
+        },
+        {
+          "base": "Nobody knew the reason why the system paused.",
+          "base_ja": "システムが止まった理由を誰も知りませんでした。",
+          "cue": "Change paused to restarted.",
+          "cue_ja": "paused を restarted に変えてください。",
+          "answer": "Nobody knew the reason why the system restarted.",
+          "answer_ja": "システムが再起動した理由を誰も知りませんでした。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U35",
+      "unit_number": 35,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Second Conditional (were / had)",
+      "grammar_focus": "If S + 過去形 ..., S + would / could + V",
+      "tags": ["PRESENT_PAST", "AUX_INVERSION"],
+      "model": "If I have more time, I will travel across Europe.",
+      "model_ja": "もっと時間があれば、ヨーロッパを旅します。",
+      "items": [
+        {
+          "base": "If I have more time, I will travel across Europe.",
+          "base_ja": "もっと時間があれば、ヨーロッパを旅します。",
+          "cue": "Change to second conditional (unreal present).",
+          "cue_ja": "現在の事実に反する仮定法過去にしてください。",
+          "answer": "If I had more time, I would travel across Europe.",
+          "answer_ja": "もしもっと時間があったら、ヨーロッパを旅するのに。"
+        },
+        {
+          "base": "If the office is closer, I will bike every day.",
+          "base_ja": "オフィスがもっと近ければ、毎日自転車で通います。",
+          "cue": "Change to second conditional (use were).",
+          "cue_ja": "仮定法過去（were を使用）にしてください。",
+          "answer": "If the office were closer, I would bike every day.",
+          "answer_ja": "もしオフィスがもっと近かったら、毎日自転車で通うのに。"
+        },
+        {
+          "base": "Without your help, I could not finish this today.",
+          "base_ja": "あなたの助けがなければ、今日これを終えられません。",
+          "cue": "Change could to would.",
+          "cue_ja": "could を would に変えてください。",
+          "answer": "Without your help, I would not finish this today.",
+          "answer_ja": "あなたの助けがなければ、今日これを終えないでしょう。"
+        }
+      ]
+    },
+    {
+      "id": "DIAG_U36",
+      "unit_number": 36,
+      "pattern_index": 1,
+      "grammar_tier": 4,
+      "title": "Third Conditional & wish",
+      "grammar_focus": "If S + had V-en ..., S + would have V-en / I wish ...",
+      "tags": ["PERFECT_RESULT_EXP", "PRESENT_PAST"],
+      "model": "If we had left earlier, we would have avoided the traffic.",
+      "model_ja": "もっと早く出発していたら、渋滞を避けられていたのに。",
+      "items": [
+        {
+          "base": "If we had left earlier, we would have avoided the traffic.",
+          "base_ja": "もっと早く出発していたら、渋滞を避けられていたのに。",
+          "cue": "Change would to could.",
+          "cue_ja": "would を could に変えてください。",
+          "answer": "If we had left earlier, we could have avoided the traffic.",
+          "answer_ja": "もっと早く出発していたら、渋滞を避けられたかもしれないのに。"
+        },
+        {
+          "base": "If you had told me, I would have helped you.",
+          "base_ja": "言ってくれていたら、手伝っていたのに。",
+          "cue": "Change you had told to she had told.",
+          "cue_ja": "you had told を she had told に変えてください。",
+          "answer": "If she had told me, I would have helped you.",
+          "answer_ja": "彼女が言ってくれていたら、あなたを手伝っていたのに。"
+        },
+        {
+          "base": "I wish I speak Spanish fluently.",
+          "base_ja": "スペイン語を流暢に話せたらいいのに。",
+          "cue": "Shift speak to subjunctive past.",
+          "cue_ja": "speak を仮定法の過去形に変えてください。",
+          "answer": "I wish I spoke Spanish fluently.",
+          "answer_ja": "スペイン語を流暢に話せたらいいのに。"
+        }
+      ]
+    }
+  ]
+}
